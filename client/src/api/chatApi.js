@@ -16,3 +16,48 @@ export async function accessDirectChat(userId) {
     created: response.data.created,
   };
 }
+
+export async function createGroup({ chatName, userIds }) {
+  const response = await apiClient.post("/chats/group", {
+    chatName,
+    userIds,
+  });
+
+  return response.data.chat;
+}
+
+export async function renameGroup(chatId, chatName) {
+  const response = await apiClient.patch(`/chats/group/${chatId}/name`, {
+    chatName,
+  });
+
+  return response.data.chat;
+}
+
+export async function addGroupMember(chatId, userId) {
+  const response = await apiClient.post(`/chats/group/${chatId}/members`, {
+    userId,
+  });
+
+  return response.data.chat;
+}
+
+export async function removeGroupMember(chatId, userId) {
+  const response = await apiClient.delete(
+    `/chats/group/${chatId}/members/${userId}`,
+  );
+
+  return response.data.chat;
+}
+
+export async function leaveGroup(chatId) {
+  const response = await apiClient.post(`/chats/group/${chatId}/leave`);
+
+  return {
+    chat: response.data.chat,
+
+    adminReassigned: response.data.adminReassigned,
+
+    newAdminId: response.data.newAdminId,
+  };
+}

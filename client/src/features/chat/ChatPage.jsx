@@ -6,7 +6,10 @@ import { searchUsers } from "../../api/userApi";
 
 import { useAuth } from "../../context/AuthContext";
 
-import { getChatSubtitle, getChatTitle } from "./chat.utils";
+import CreateGroupModal from "./CreateGroupModal";
+import GroupSettings from "./GroupSettings";
+
+import { getChatSubtitle, getChatTitle, upsertChatAtTop } from "./chat.utils";
 
 function ChatPage() {
   const { user, logout } = useAuth();
@@ -24,6 +27,8 @@ function ChatPage() {
   const [isSearching, setIsSearching] = useState(false);
 
   const [accessingUserId, setAccessingUserId] = useState(null);
+
+  const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
 
   const [error, setError] = useState("");
 
@@ -112,6 +117,30 @@ function ChatPage() {
     };
   }, [searchTerm]);
 
+  function handleChatUpdated(chat) {
+    setChats((currentChats) => {
+      return upsertChatAtTop(currentChats, chat);
+    });
+
+    setSelectedChat(chat);
+  }
+
+  function handleGroupLeft(chatId) {
+    setChats((currentChats) => {
+      return currentChats.filter((chat) => {
+        return chat._id !== chatId;
+      });
+    });
+
+    setSelectedChat((currentSelectedChat) => {
+      if (currentSelectedChat?._id === chatId) {
+        return null;
+      }
+
+      return currentSelectedChat;
+    });
+  }
+
   async function handleAccessDirectChat(targetUserId) {
     try {
       setAccessingUserId(targetUserId);
@@ -119,25 +148,7 @@ function ChatPage() {
 
       const result = await accessDirectChat(targetUserId);
 
-      const accessedChat = result.chat;
-
-      setChats((currentChats) => {
-        const existingIndex = currentChats.findIndex((chat) => {
-          return chat._id === accessedChat._id;
-        });
-
-        if (existingIndex === -1) {
-          return [accessedChat, ...currentChats];
-        }
-
-        const updatedChats = [...currentChats];
-
-        updatedChats[existingIndex] = accessedChat;
-
-        return updatedChats;
-      });
-
-      setSelectedChat(accessedChat);
+      handleChatUpdated(result.chat);
 
       setSearchTerm("");
       setSearchResults([]);
@@ -220,26 +231,32 @@ function ChatPage() {
               })}
             </div>
           )}
-
-          {!isSearching &&
-            searchTerm.trim().length >= 2 &&
-            searchResults.length === 0 && (
-              <p className="search-hint">No matching users found.</p>
-            )}
         </section>
 
         <section className="chat-list-section">
           <div className="section-heading">
             <h2>Chats</h2>
 
-            <span>{chats.length}</span>
+            <div className="section-heading__actions">
+              <span>{chats.length}</span>
+
+              <button
+                type="button"
+                className="new-group-button"
+                onClick={() => {
+                  setIsCreateGroupOpen(true);
+                }}
+              >
+                New group
+              </button>
+            </div>
           </div>
 
           {isLoadingChats && <p className="empty-message">Loading chats...</p>}
 
           {!isLoadingChats && chats.length === 0 && (
             <p className="empty-message">
-              Search for another user to start your first chat.
+              Search for another user or create a group.
             </p>
           )}
 
@@ -283,14 +300,11 @@ function ChatPage() {
 
         {!selectedChat && (
           <div className="chat-placeholder">
-            <p className="eyebrow">Stage 4</p>
+            <p className="eyebrow">Stage 5</p>
 
             <h2>Select a conversation</h2>
 
-            <p>
-              Search for another registered user and create your first
-              one-to-one chat.
-            </p>
+            <p>Start a direct chat or create and manage a group.</p>
           </div>
         )}
 
@@ -298,7 +312,11 @@ function ChatPage() {
           <div className="selected-chat">
             <header className="selected-chat__header">
               <div>
-                <p className="eyebrow">Direct conversation</p>
+                <p className="eyebrow">
+                  {selectedChat.isGroupChat
+                    ? "Group conversation"
+                    : "Direct conversation"}
+                </p>
 
                 <h2>{getChatTitle(selectedChat, user._id)}</h2>
               </div>
@@ -307,20 +325,34 @@ function ChatPage() {
             </header>
 
             <div className="selected-chat__body">
-              <div className="stage-message">
-                <h3>Direct chat created</h3>
+              {selectedChat.isGroupChat ? (
+                <GroupSettings
+                  chat={selectedChat}
+                  currentUserId={user._id}
+                  onChatUpdated={handleChatUpdated}
+                  onLeft={handleGroupLeft}
+                />
+              ) : (
+                <div className="stage-message">
+                  <h3>Direct conversation</h3>
 
-                <p>This conversation now exists permanently in MongoDB.</p>
+                  <p>This direct chat is stored permanently in MongoDB.</p>
 
-                <p>
-                  Message history and real-time communication will be added in
-                  later stages.
-                </p>
-              </div>
+                  <p>Messages and Socket.IO rooms are added in later stages.</p>
+                </div>
+              )}
             </div>
           </div>
         )}
       </section>
+
+      <CreateGroupModal
+        isOpen={isCreateGroupOpen}
+        onClose={() => {
+          setIsCreateGroupOpen(false);
+        }}
+        onCreated={handleChatUpdated}
+      />
     </main>
   );
 }

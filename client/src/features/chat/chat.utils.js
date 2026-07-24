@@ -1,3 +1,19 @@
+export function getEntityId(value) {
+  if (!value) {
+    return "";
+  }
+
+  if (typeof value === "object" && value._id) {
+    return String(value._id);
+  }
+
+  return String(value);
+}
+
+export function sameId(firstValue, secondValue) {
+  return getEntityId(firstValue) === getEntityId(secondValue);
+}
+
 export function getDirectChatPartner(chat, currentUserId) {
   if (!chat || chat.isGroupChat || !Array.isArray(chat.users)) {
     return null;
@@ -5,7 +21,7 @@ export function getDirectChatPartner(chat, currentUserId) {
 
   return (
     chat.users.find((chatUser) => {
-      return String(chatUser._id) !== String(currentUserId);
+      return !sameId(chatUser, currentUserId);
     }) || null
   );
 }
@@ -36,4 +52,14 @@ export function getChatSubtitle(chat) {
   return chat.isGroupChat
     ? `${chat.users?.length || 0} members`
     : "No messages yet";
+}
+
+export function upsertChatAtTop(chats, incomingChat) {
+  return [
+    incomingChat,
+
+    ...chats.filter((chat) => {
+      return !sameId(chat, incomingChat);
+    }),
+  ];
 }
