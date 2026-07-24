@@ -5,6 +5,7 @@ const { rateLimit } = require("express-rate-limit");
 
 const env = require("./config/env");
 const { corsOptions } = require("./config/cors");
+const authRoutes = require("./routes/auth.routes");
 const { notFound, errorHandler } = require("./middlewares/error.middleware");
 
 const app = express();
@@ -40,6 +41,18 @@ const apiLimiter = rateLimit({
   },
 });
 
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    message: "Too many authentication attempts. Try again later.",
+  },
+});
+
 app.use("/api", apiLimiter);
 
 app.get("/api/health", (req, res) => {
@@ -47,15 +60,17 @@ app.get("/api/health", (req, res) => {
     success: true,
     message: "Talkative API is running",
     environment: env.nodeEnv,
+    database: "MongoDB connection established before server startup",
     transport: "REST",
     timestamp: new Date().toISOString(),
   });
 });
 
-/*
-Later routes will be mounted here:
+app.use("/api/auth", authLimiter, authRoutes);
 
-app.use("/api/auth", authRoutes);
+/*
+Future routes:
+
 app.use("/api/users", userRoutes);
 app.use("/api/chats", chatRoutes);
 app.use("/api/messages", messageRoutes);

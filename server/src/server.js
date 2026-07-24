@@ -1,20 +1,22 @@
 const http = require("http");
+const mongoose = require("mongoose");
 
 const app = require("./app");
+const connectDB = require("./config/db");
 const env = require("./config/env");
 
 const httpServer = http.createServer(app);
 
 let isShuttingDown = false;
 
-function shutdown(signal) {
+async function shutdown(signal, exitCode = 0) {
   if (isShuttingDown) {
     return;
   }
 
   isShuttingDown = true;
 
-  console.log(`\n${signal} received. Closing HTTP server...`);
+  console.log(`\n${signal} received. Closing application...`);
 
   const forceShutdownTimer = setTimeout(() => {
     console.error("Forced shutdown after timeout");
@@ -23,23 +25,65 @@ function shutdown(signal) {
 
   forceShutdownTimer.unref();
 
-  httpServer.close((error) => {
-    clearTimeout(forceShutdownTimer);
+  try {
+    if (httpServer.listening) {
+      await new Promise((resolve, reject) => {
+        httpServer.close((error) => {
+          if (error) {
+            return reject(error);
+          }
 
-    if (error) {
-      console.error("Server shutdown failed:", error);
-      process.exit(1);
+          return resolve();
+        });
+      });
+
+      console.log("HTTP server closed");
     }
 
-    console.log("HTTP server closed");
-    process.exit(0);
-  });
+    await mongoose.connection.close();
+
+    console.log("MongoDB connection closed");
+
+    clearTimeout(forceShutdownTimer);
+
+    process.exit(exitCode);
+  } catch (error) {
+    console.error("Graceful shutdown failed:", error);
+    process.exit(1);
+  }
 }
 
-httpServer.listen(env.port, () => {
-  console.log(`Server running at http://localhost:${env.port}`);
-  console.log(`Health check: http://localhost:${env.port}/api/health`);
+async function startServer() {
+  try {
+    await connectDB();
+
+    httpServer.listen(env.port, () => {
+      console.log(`Server running at http://localhost:${env.port}`);
+
+      console.log(`Health check: http://localhost:${env.port}/api/health`);
+    });
+  } catch (error) {
+    console.error("Server startup failed:", error.message);
+    process.exit(1);
+  }
+}
+
+process.on("SIGINT", () => {
+  shutdown("SIGINT");
 });
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGTERM", () => {
+  shutdown("SIGTERM");
+});
+
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+  shutdown("unhandledRejection", 1);
+});
+
+process.on("uncaughtException", (error) => {
+  console.error("Uncaught exception:", error);
+  shutdown("uncaughtException", 1);
+});
+
+startServer();

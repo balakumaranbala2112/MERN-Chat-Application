@@ -2,6 +2,18 @@ const dotenv = require("dotenv");
 
 dotenv.config();
 
+const requiredVariables = ["MONGO_URI", "JWT_SECRET", "CLIENT_URL"];
+
+const missingVariables = requiredVariables.filter((key) => {
+  return !process.env[key]?.trim();
+});
+
+if (missingVariables.length > 0) {
+  throw new Error(
+    `Missing required environment variables: ${missingVariables.join(", ")}`,
+  );
+}
+
 function parsePort(value) {
   const port = Number(value || 5000);
 
@@ -24,9 +36,13 @@ const env = Object.freeze({
 
   port: parsePort(process.env.PORT),
 
-  clientOrigins: parseOrigins(
-    process.env.CLIENT_URL || "http://localhost:5173",
-  ),
+  mongoUri: process.env.MONGO_URI.trim(),
+
+  jwtSecret: process.env.JWT_SECRET.trim(),
+
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN?.trim() || "7d",
+
+  clientOrigins: parseOrigins(process.env.CLIENT_URL),
 
   jsonBodyLimit: process.env.JSON_BODY_LIMIT?.trim() || "100kb",
 });

@@ -1,73 +1,48 @@
-import { useEffect, useState } from "react";
-
-import apiClient from "./api/apiClient";
+import { useAuth } from "./context/AuthContext";
+import AuthPage from "./features/auth/AuthPage";
 
 function App() {
-  const [apiStatus, setApiStatus] = useState({
-    state: "loading",
-    message: "Checking backend connection...",
-  });
+  const { user, isLoading, isAuthenticated, logout } = useAuth();
 
-  useEffect(() => {
-    let isActive = true;
+  if (isLoading) {
+    return (
+      <main className="loading-page">
+        <p>Restoring your session...</p>
+      </main>
+    );
+  }
 
-    async function checkApiHealth() {
-      try {
-        const response = await apiClient.get("/health");
-
-        if (!isActive) {
-          return;
-        }
-
-        setApiStatus({
-          state: "success",
-          message: response.data.message,
-        });
-      } catch (error) {
-        if (!isActive) {
-          return;
-        }
-
-        setApiStatus({
-          state: "error",
-          message:
-            error.response?.data?.message ||
-            "Cannot connect to the backend server",
-        });
-      }
-    }
-
-    checkApiHealth();
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
+  if (!isAuthenticated) {
+    return <AuthPage />;
+  }
 
   return (
-    <main className="page">
-      <section className="status-card">
-        <p className="eyebrow">MERN + Socket.IO Learning Project</p>
+    <main className="dashboard-page">
+      <section className="dashboard-card">
+        <p className="eyebrow">Authenticated user</p>
 
-        <h1>Talkative</h1>
+        <h1>Welcome, {user.name}</h1>
 
-        <p className="description">
-          Stage 2 verifies the React-to-Express REST connection.
+        <p>
+          Your REST authentication flow is working. Chat features begin in the
+          next stage.
         </p>
 
-        <div className={`status status--${apiStatus.state}`}>
-          <span className="status__indicator" />
+        <dl className="user-details">
+          <div>
+            <dt>User ID</dt>
+            <dd>{user._id}</dd>
+          </div>
 
-          <span>{apiStatus.message}</span>
-        </div>
+          <div>
+            <dt>Email</dt>
+            <dd>{user.email}</dd>
+          </div>
+        </dl>
 
-        <div className="architecture">
-          <span>React</span>
-          <span>→</span>
-          <span>Axios</span>
-          <span>→</span>
-          <span>Express</span>
-        </div>
+        <button type="button" className="secondary-button" onClick={logout}>
+          Logout
+        </button>
       </section>
     </main>
   );
