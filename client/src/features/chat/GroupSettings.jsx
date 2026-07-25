@@ -13,9 +13,7 @@ import UserSearchPicker from "./UserSearchPicker";
 
 function GroupSettings({ chat, currentUserId, onChatUpdated, onLeft }) {
   const [groupName, setGroupName] = useState(chat.chatName);
-
   const [busyAction, setBusyAction] = useState("");
-
   const [error, setError] = useState("");
 
   useEffect(() => {

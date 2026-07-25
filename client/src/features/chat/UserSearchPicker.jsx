@@ -9,11 +9,8 @@ function UserSearchPicker({
   disabled = false,
 }) {
   const [searchTerm, setSearchTerm] = useState("");
-
   const [results, setResults] = useState([]);
-
   const [isSearching, setIsSearching] = useState(false);
-
   const [error, setError] = useState("");
 
   const excludedIdSet = useMemo(() => {

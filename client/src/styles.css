@@ -855,3 +855,120 @@ h1 {
     flex-direction: column;
   }
 }
+
+.connection-card {
+  display: grid;
+  gap: 14px;
+  margin: 14px;
+  padding: 14px;
+  border: 1px solid #dfe5ee;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.connection-card--connected {
+  border-color: #b7e4c7;
+  background: #f1fbf4;
+}
+
+.connection-card--connecting,
+.connection-card--reconnecting {
+  border-color: #f0d58b;
+  background: #fffaf0;
+}
+
+.connection-card--error,
+.connection-card--disconnected {
+  border-color: #f0b9b5;
+  background: #fff5f4;
+}
+
+.connection-card__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.connection-indicator {
+  width: 11px;
+  height: 11px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #98a2b3;
+}
+
+.connection-card--connected .connection-indicator {
+  background: #16a34a;
+  box-shadow: 0 0 0 5px rgba(22, 163, 74, 0.12);
+}
+
+.connection-card--connecting .connection-indicator,
+.connection-card--reconnecting .connection-indicator {
+  background: #d89900;
+  box-shadow: 0 0 0 5px rgba(216, 153, 0, 0.12);
+}
+
+.connection-card--error .connection-indicator,
+.connection-card--disconnected .connection-indicator {
+  background: #dc2626;
+  box-shadow: 0 0 0 5px rgba(220, 38, 38, 0.1);
+}
+
+.connection-details {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+}
+
+.connection-details div {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.connection-details dt {
+  color: #667085;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.connection-details dd {
+  margin: 0;
+  overflow: hidden;
+  color: #344054;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.connection-note {
+  margin: 0;
+  color: #667085;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.connection-error {
+  margin: 0;
+  padding: 9px 10px;
+  color: #a42121;
+  background: #fff0f0;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.connection-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.connection-actions .secondary-button {
+  min-height: 34px;
+  padding: 7px 9px;
+  font-size: 11px;
+}

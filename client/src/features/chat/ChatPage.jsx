@@ -1,35 +1,25 @@
 import { useEffect, useState } from "react";
 
 import { accessDirectChat, getMyChats } from "../../api/chatApi";
-
 import { searchUsers } from "../../api/userApi";
-
 import { useAuth } from "../../context/AuthContext";
 
 import CreateGroupModal from "./CreateGroupModal";
 import GroupSettings from "./GroupSettings";
+import ConnectionStatus from "../../components/ConnectionStatus";
 
 import { getChatSubtitle, getChatTitle, upsertChatAtTop } from "./chat.utils";
 
 function ChatPage() {
   const { user, logout } = useAuth();
-
   const [chats, setChats] = useState([]);
-
   const [selectedChat, setSelectedChat] = useState(null);
-
   const [searchTerm, setSearchTerm] = useState("");
-
   const [searchResults, setSearchResults] = useState([]);
-
   const [isLoadingChats, setIsLoadingChats] = useState(true);
-
   const [isSearching, setIsSearching] = useState(false);
-
   const [accessingUserId, setAccessingUserId] = useState(null);
-
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
-
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -178,6 +168,8 @@ function ChatPage() {
           </button>
         </header>
 
+        <ConnectionStatus />
+
         <section className="user-search">
           <label htmlFor="user-search">Find a user</label>
 
@@ -189,7 +181,7 @@ function ChatPage() {
               setSearchTerm(event.target.value);
             }}
             placeholder="Search name or email"
-            autoComplete="off"
+            autoComplete="on"
           />
 
           {searchTerm.trim().length > 0 && searchTerm.trim().length < 2 && (
