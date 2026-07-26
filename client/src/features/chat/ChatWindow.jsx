@@ -20,6 +20,12 @@ import {
   upsertMessage,
 } from "./message.utils";
 
+import TypingIndicator from "./TypingIndicator";
+
+import { useTypingIndicator } from "./useTypingIndicator";
+
+import { getChatPresenceLabel } from "./presence.utils";
+
 function ChatWindow({
   chat,
   currentUser,
@@ -27,7 +33,7 @@ function ChatWindow({
   onGroupLeft,
   onMessageConfirmed,
 }) {
-  const { socket, isConnected } = useSocket();
+  const { socket, isConnected, isUserOnline } = useSocket();
 
   const activeChatIdRef = useRef(chat._id);
 
@@ -43,9 +49,35 @@ function ChatWindow({
 
   const [roomStatus, setRoomStatus] = useState("not-joined");
 
+  const { typingUsers, noteTypingActivity, stopTyping } = useTypingIndicator({
+    socket,
+
+    enabled: isConnected && roomStatus === "joined",
+
+    chatId: chat._id,
+
+    currentUserId: currentUser._id,
+  });
+
+  const presenceLabel = getChatPresenceLabel({
+    chat,
+
+    currentUserId: currentUser._id,
+
+    isConnected,
+
+    isUserOnline,
+  });
+
   const [error, setError] = useState("");
 
   const [showGroupSettings, setShowGroupSettings] = useState(false);
+
+  useEffect(() => {
+    if (showGroupSettings) {
+      stopTyping();
+    }
+  }, [showGroupSettings, stopTyping]);
 
   useEffect(() => {
     activeChatIdRef.current = chat._id;
@@ -342,7 +374,19 @@ function ChatWindow({
 
           <h2>{getChatTitle(chat, currentUser._id)}</h2>
 
-          <small className="room-status">Room: {roomStatus}</small>
+          <div className="chat-live-status">
+            <small className="room-status">Room: {roomStatus}</small>
+
+            <small
+              className={
+                presenceLabel === "Online"
+                  ? "presence-label presence-label--online"
+                  : "presence-label"
+              }
+            >
+              {presenceLabel}
+            </small>
+          </div>
         </div>
 
         <div className="chat-header-actions">
@@ -383,7 +427,14 @@ function ChatWindow({
             onRetry={handleRetry}
           />
 
-          <MessageComposer disabled={!isConnected} onSend={handleSend} />
+          <TypingIndicator users={typingUsers} />
+
+          <MessageComposer
+            disabled={!isConnected}
+            onSend={handleSend}
+            onTypingActivity={noteTypingActivity}
+            onTypingStop={stopTyping}
+          />
         </>
       )}
     </div>

@@ -4,6 +4,11 @@ const env = require("../config/env");
 
 const { isAllowedOrigin } = require("../config/cors");
 
+const {
+  getOnlinePresencePeerIds,
+  notifyPresencePeers,
+} = require("../services/presence.service");
+
 const socketAuth = require("./socketAuth.middleware");
 
 const SOCKET_EVENTS = require("./socket.events");
@@ -28,7 +33,7 @@ function initializeSocketServer(httpServer) {
       credentials: false,
     },
 
-    allowRequest: function (request, callback) {
+    allowRequest(request, callback) {
       const origin = request.headers.origin;
 
       const allowed = isAllowedOrigin(origin);
@@ -84,12 +89,38 @@ function initializeSocketServer(httpServer) {
       connectedAt: new Date().toISOString(),
     });
 
-    registerSocketHandlers(socket);
-
     io.to(personalRoom).emit(SOCKET_EVENTS.USER_CONNECTION_COUNT, {
       userId,
 
       connectionCount: connectionState.connectionCount,
+    });
+
+    registerSocketHandlers(socket);
+
+    async function initializePresence() {
+      const onlineUserIds = await getOnlinePresencePeerIds(userId);
+
+      socket.emit(SOCKET_EVENTS.PRESENCE_SYNC, {
+        onlineUserIds,
+
+        syncedAt: new Date().toISOString(),
+      });
+
+      if (connectionState.becameOnline) {
+        await notifyPresencePeers({
+          io,
+          userId,
+
+          eventName: SOCKET_EVENTS.PRESENCE_USER_ONLINE,
+        });
+      }
+    }
+
+    initializePresence().catch((error) => {
+      console.error("Presence initialization failed:", {
+        userId,
+        message: error.message,
+      });
     });
 
     socket.conn.once("upgrade", () => {
@@ -139,6 +170,21 @@ function initializeSocketServer(httpServer) {
           userId,
 
           connectionCount: remainingState.connectionCount,
+        });
+      }
+
+      if (remainingState.becameOffline) {
+        notifyPresencePeers({
+          io,
+          userId,
+
+          eventName: SOCKET_EVENTS.PRESENCE_USER_OFFLINE,
+        }).catch((error) => {
+          console.error("Offline presence notification failed:", {
+            userId,
+
+            message: error.message,
+          });
         });
       }
     });

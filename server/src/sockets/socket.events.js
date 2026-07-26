@@ -1,14 +1,22 @@
 const SOCKET_EVENTS = Object.freeze({
   CONNECTION_READY: "connection:ready",
   CONNECTION_TRANSPORT: "connection:transport",
-
   USER_CONNECTION_COUNT: "connection:user-count",
+
+  PRESENCE_SYNC: "presence:sync",
+  PRESENCE_USER_ONLINE: "presence:user-online",
+  PRESENCE_USER_OFFLINE: "presence:user-offline",
 
   CHAT_JOIN: "chat:join",
   CHAT_LEAVE: "chat:leave",
 
   MESSAGE_SEND: "message:send",
   MESSAGE_NEW: "message:new",
+
+  TYPING_START: "typing:start",
+  TYPING_STOP: "typing:stop",
+  TYPING_STARTED: "typing:started",
+  TYPING_STOPPED: "typing:stopped",
 });
 
 module.exports = SOCKET_EVENTS;

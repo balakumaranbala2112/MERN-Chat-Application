@@ -27,19 +27,46 @@ const initialConnectionState = {
   errorMessage: "",
 };
 
+function normalizeUserId(value) {
+  if (!value) {
+    return "";
+  }
+
+  if (typeof value === "object" && value._id) {
+    return String(value._id);
+  }
+
+  return String(value);
+}
+
+function normalizeOnlineUserIds(values) {
+  if (!Array.isArray(values)) {
+    return [];
+  }
+
+  return [...new Set(values.map(normalizeUserId).filter(Boolean))];
+}
+
 export function SocketProvider({ children }) {
   const { user } = useAuth();
 
   const socketRef = useRef(null);
+
   const [socket, setSocket] = useState(null);
+
   const [connection, setConnection] = useState(initialConnectionState);
+
+  const [onlineUserIds, setOnlineUserIds] = useState([]);
 
   useEffect(() => {
     if (!user) {
       socketRef.current = null;
+
       setSocket(null);
 
       setConnection(initialConnectionState);
+
+      setOnlineUserIds([]);
 
       return undefined;
     }
@@ -54,6 +81,8 @@ export function SocketProvider({ children }) {
 
         errorMessage: "Access token is missing",
       });
+
+      setOnlineUserIds([]);
 
       return undefined;
     }
@@ -82,8 +111,11 @@ export function SocketProvider({ children }) {
 
     setConnection({
       ...initialConnectionState,
+
       status: "connecting",
     });
+
+    setOnlineUserIds([]);
 
     function handleConnect() {
       setConnection((current) => ({
@@ -137,6 +169,40 @@ export function SocketProvider({ children }) {
       }));
     }
 
+    function handlePresenceSync(payload) {
+      setOnlineUserIds(normalizeOnlineUserIds(payload?.onlineUserIds));
+    }
+
+    function handleUserOnline(payload) {
+      const userId = normalizeUserId(payload?.userId);
+
+      if (!userId) {
+        return;
+      }
+
+      setOnlineUserIds((currentIds) => {
+        if (currentIds.includes(userId)) {
+          return currentIds;
+        }
+
+        return [...currentIds, userId];
+      });
+    }
+
+    function handleUserOffline(payload) {
+      const userId = normalizeUserId(payload?.userId);
+
+      if (!userId) {
+        return;
+      }
+
+      setOnlineUserIds((currentIds) => {
+        return currentIds.filter((currentUserId) => {
+          return currentUserId !== userId;
+        });
+      });
+    }
+
     function handleConnectError(error) {
       setConnection((current) => ({
         ...current,
@@ -150,9 +216,12 @@ export function SocketProvider({ children }) {
         errorMessage: error.message || "Socket connection failed",
       }));
 
+      setOnlineUserIds([]);
+
       console.error("Socket connection error:", {
         message: error.message,
         data: error.data,
+
         active: nextSocket.active,
       });
     }
@@ -173,6 +242,8 @@ export function SocketProvider({ children }) {
 
         errorMessage: "",
       }));
+
+      setOnlineUserIds([]);
     }
 
     function handleReconnectAttempt() {
@@ -197,6 +268,12 @@ export function SocketProvider({ children }) {
 
     nextSocket.on(SOCKET_EVENTS.USER_CONNECTION_COUNT, handleConnectionCount);
 
+    nextSocket.on(SOCKET_EVENTS.PRESENCE_SYNC, handlePresenceSync);
+
+    nextSocket.on(SOCKET_EVENTS.PRESENCE_USER_ONLINE, handleUserOnline);
+
+    nextSocket.on(SOCKET_EVENTS.PRESENCE_USER_OFFLINE, handleUserOffline);
+
     nextSocket.io.on("reconnect_attempt", handleReconnectAttempt);
 
     nextSocket.connect();
@@ -216,6 +293,12 @@ export function SocketProvider({ children }) {
         SOCKET_EVENTS.USER_CONNECTION_COUNT,
         handleConnectionCount,
       );
+
+      nextSocket.off(SOCKET_EVENTS.PRESENCE_SYNC, handlePresenceSync);
+
+      nextSocket.off(SOCKET_EVENTS.PRESENCE_USER_ONLINE, handleUserOnline);
+
+      nextSocket.off(SOCKET_EVENTS.PRESENCE_USER_OFFLINE, handleUserOffline);
 
       nextSocket.io.off("reconnect_attempt", handleReconnectAttempt);
 
@@ -277,19 +360,45 @@ export function SocketProvider({ children }) {
     currentSocket.disconnect();
   }, []);
 
+  const isUserOnline = useCallback(
+    (userId) => {
+      const normalizedUserId = normalizeUserId(userId);
+
+      if (!normalizedUserId) {
+        return false;
+      }
+
+      return onlineUserIds.includes(normalizedUserId);
+    },
+    [onlineUserIds],
+  );
+
   const value = useMemo(
     () => ({
       socket,
 
       ...connection,
 
+      onlineUserIds,
+
+      onlineContactCount: onlineUserIds.length,
+
       isConnected: connection.status === "connected",
+
+      isUserOnline,
 
       connectSocket,
 
       disconnectSocket,
     }),
-    [socket, connection, connectSocket, disconnectSocket],
+    [
+      socket,
+      connection,
+      onlineUserIds,
+      isUserOnline,
+      connectSocket,
+      disconnectSocket,
+    ],
   );
 
   return (

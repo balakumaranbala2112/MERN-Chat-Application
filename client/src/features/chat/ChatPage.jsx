@@ -10,6 +10,7 @@ import ConnectionStatus from "../../components/ConnectionStatus";
 
 import CreateGroupModal from "./CreateGroupModal";
 import ChatWindow from "./ChatWindow";
+import ChatListItem from "./ChatListItem";
 
 import {
   getChatSubtitle,
@@ -23,7 +24,7 @@ import { SOCKET_EVENTS } from "../../socket/socket.events";
 function ChatPage() {
   const { user, logout } = useAuth();
 
-  const { socket } = useSocket();
+  const { socket, isConnected, isUserOnline } = useSocket();
 
   const [chats, setChats] = useState([]);
   const [selectedChat, setSelectedChat] = useState(null);
@@ -329,33 +330,20 @@ function ChatPage() {
 
           <div className="chat-list">
             {chats.map((chat) => {
-              const title = getChatTitle(chat, user._id);
-
               const isSelected = selectedChat?._id === chat._id;
 
               return (
-                <button
+                <ChatListItem
                   key={chat._id}
-                  type="button"
-                  className={
-                    isSelected
-                      ? "chat-list-item chat-list-item--selected"
-                      : "chat-list-item"
-                  }
-                  onClick={() => {
+                  chat={chat}
+                  currentUserId={user._id}
+                  isSelected={isSelected}
+                  isConnected={isConnected}
+                  isUserOnline={isUserOnline}
+                  onSelect={() => {
                     setSelectedChat(chat);
                   }}
-                >
-                  <span className="avatar">
-                    {title.charAt(0).toUpperCase()}
-                  </span>
-
-                  <span className="chat-list-item__text">
-                    <strong>{title}</strong>
-
-                    <small>{getChatSubtitle(chat)}</small>
-                  </span>
-                </button>
+                />
               );
             })}
           </div>

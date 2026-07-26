@@ -58,6 +58,10 @@ function getConnectionCount(userId) {
   return socketIds?.size || 0;
 }
 
+function isUserConnected(userId) {
+  return getConnectionCount(userId) > 0;
+}
+
 function getConnectedUserIds() {
   return [...socketIdsByUserId.keys()];
 }
@@ -66,5 +70,6 @@ module.exports = {
   addConnection,
   removeConnection,
   getConnectionCount,
+  isUserConnected,
   getConnectedUserIds,
 };
