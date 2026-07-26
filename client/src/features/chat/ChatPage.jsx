@@ -1,25 +1,41 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { accessDirectChat, getMyChats } from "../../api/chatApi";
 import { searchUsers } from "../../api/userApi";
-import { useAuth } from "../../context/AuthContext";
 
-import CreateGroupModal from "./CreateGroupModal";
-import GroupSettings from "./GroupSettings";
+import { useAuth } from "../../context/AuthContext";
+import { useSocket } from "../../context/SocketContext";
+
 import ConnectionStatus from "../../components/ConnectionStatus";
 
-import { getChatSubtitle, getChatTitle, upsertChatAtTop } from "./chat.utils";
+import CreateGroupModal from "./CreateGroupModal";
+import ChatWindow from "./ChatWindow";
+
+import {
+  getChatSubtitle,
+  getChatTitle,
+  sameId,
+  upsertChatAtTop,
+} from "./chat.utils";
+
+import { SOCKET_EVENTS } from "../../socket/socket.events";
 
 function ChatPage() {
   const { user, logout } = useAuth();
+
+  const { socket } = useSocket();
+
   const [chats, setChats] = useState([]);
   const [selectedChat, setSelectedChat] = useState(null);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState([]);
+
   const [isLoadingChats, setIsLoadingChats] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
   const [accessingUserId, setAccessingUserId] = useState(null);
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
+
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -103,6 +119,7 @@ function ChatPage() {
 
     return () => {
       isActive = false;
+
       clearTimeout(timerId);
     };
   }, [searchTerm]);
@@ -150,6 +167,64 @@ function ChatPage() {
       setAccessingUserId(null);
     }
   }
+
+  const handleMessageConfirmed = useCallback((message) => {
+    setChats((currentChats) => {
+      const matchingChat = currentChats.find((chat) => {
+        return sameId(chat, message.chat);
+      });
+
+      if (!matchingChat) {
+        return currentChats;
+      }
+
+      const updatedChat = {
+        ...matchingChat,
+
+        latestMessage: message,
+
+        updatedAt: message.createdAt,
+      };
+
+      return upsertChatAtTop(currentChats, updatedChat);
+    });
+
+    setSelectedChat((currentSelectedChat) => {
+      if (!currentSelectedChat || !sameId(currentSelectedChat, message.chat)) {
+        return currentSelectedChat;
+      }
+
+      return {
+        ...currentSelectedChat,
+
+        latestMessage: message,
+
+        updatedAt: message.createdAt,
+      };
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!socket) {
+      return undefined;
+    }
+
+    function handleIncomingMessage(payload) {
+      const message = payload?.message;
+
+      if (!message) {
+        return;
+      }
+
+      handleMessageConfirmed(message);
+    }
+
+    socket.on(SOCKET_EVENTS.MESSAGE_NEW, handleIncomingMessage);
+
+    return () => {
+      socket.off(SOCKET_EVENTS.MESSAGE_NEW, handleIncomingMessage);
+    };
+  }, [socket, handleMessageConfirmed]);
 
   return (
     <main className="chat-page">
@@ -301,40 +376,13 @@ function ChatPage() {
         )}
 
         {selectedChat && (
-          <div className="selected-chat">
-            <header className="selected-chat__header">
-              <div>
-                <p className="eyebrow">
-                  {selectedChat.isGroupChat
-                    ? "Group conversation"
-                    : "Direct conversation"}
-                </p>
-
-                <h2>{getChatTitle(selectedChat, user._id)}</h2>
-              </div>
-
-              <span className="chat-id">{selectedChat._id}</span>
-            </header>
-
-            <div className="selected-chat__body">
-              {selectedChat.isGroupChat ? (
-                <GroupSettings
-                  chat={selectedChat}
-                  currentUserId={user._id}
-                  onChatUpdated={handleChatUpdated}
-                  onLeft={handleGroupLeft}
-                />
-              ) : (
-                <div className="stage-message">
-                  <h3>Direct conversation</h3>
-
-                  <p>This direct chat is stored permanently in MongoDB.</p>
-
-                  <p>Messages and Socket.IO rooms are added in later stages.</p>
-                </div>
-              )}
-            </div>
-          </div>
+          <ChatWindow
+            chat={selectedChat}
+            currentUser={user}
+            onChatUpdated={handleChatUpdated}
+            onGroupLeft={handleGroupLeft}
+            onMessageConfirmed={handleMessageConfirmed}
+          />
         )}
       </section>
 

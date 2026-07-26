@@ -12,6 +12,8 @@ const { userRoom } = require("./roomNames");
 
 const { addConnection, removeConnection } = require("./connectionRegistry");
 
+const registerSocketHandlers = require("./registerSocketHandlers");
+
 function initializeSocketServer(httpServer) {
   const io = new Server(httpServer, {
     serveClient: false,
@@ -81,6 +83,8 @@ function initializeSocketServer(httpServer) {
 
       connectedAt: new Date().toISOString(),
     });
+
+    registerSocketHandlers(socket);
 
     io.to(personalRoom).emit(SOCKET_EVENTS.USER_CONNECTION_COUNT, {
       userId,

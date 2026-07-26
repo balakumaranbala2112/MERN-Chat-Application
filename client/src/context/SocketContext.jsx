@@ -9,13 +9,9 @@ import {
 } from "react";
 
 import { io } from "socket.io-client";
-
 import { AUTH_TOKEN_KEY } from "../api/apiClient";
-
 import env from "../config/env";
-
 import { SOCKET_EVENTS } from "../socket/socket.events";
-
 import { useAuth } from "./AuthContext";
 
 const SocketContext = createContext(null);
@@ -35,9 +31,7 @@ export function SocketProvider({ children }) {
   const { user } = useAuth();
 
   const socketRef = useRef(null);
-
   const [socket, setSocket] = useState(null);
-
   const [connection, setConnection] = useState(initialConnectionState);
 
   useEffect(() => {

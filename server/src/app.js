@@ -10,6 +10,7 @@ const { corsOptions } = require("./config/cors");
 const authRoutes = require("./routes/auth.routes");
 const userRoutes = require("./routes/user.routes");
 const chatRoutes = require("./routes/chat.routes");
+const messageRoutes = require("./routes/message.routes");
 
 /* Middlewares */
 const { notFound, errorHandler } = require("./middlewares/error.middleware");
@@ -75,12 +76,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/chats", chatRoutes);
-
-/*
-Future routes:
-
 app.use("/api/messages", messageRoutes);
-*/
 
 app.use(notFound);
 
