@@ -12,6 +12,7 @@ function ChatListItem({
   isSelected,
   isConnected,
   isUserOnline,
+  unreadCount,
   onSelect,
 }) {
   const title = getChatTitle(chat, currentUserId);
@@ -67,6 +68,12 @@ function ChatListItem({
           </span>
         )}
       </span>
+
+      {unreadCount > 0 && (
+        <span className="unread-badge">
+          {unreadCount > 99 ? "99+" : unreadCount}
+        </span>
+      )}
     </button>
   );
 }

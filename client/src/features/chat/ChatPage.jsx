@@ -11,6 +11,10 @@ import ConnectionStatus from "../../components/ConnectionStatus";
 import CreateGroupModal from "./CreateGroupModal";
 import ChatWindow from "./ChatWindow";
 import ChatListItem from "./ChatListItem";
+import NotificationSettings from "../../components/NotificationSettings";
+import NotificationToast from "../../components/NotificationToast";
+
+import { useNotifications } from "../../context/NotificationContext";
 
 import {
   getChatSubtitle,
@@ -25,6 +29,18 @@ function ChatPage() {
   const { user, logout } = useAuth();
 
   const { socket, isConnected, isUserOnline } = useSocket();
+  const {
+    getUnreadCount,
+    markChatRead,
+
+    setActiveChatId,
+
+    toast,
+    dismissToast,
+
+    requestedChatId,
+    clearRequestedChat,
+  } = useNotifications();
 
   const [chats, setChats] = useState([]);
   const [selectedChat, setSelectedChat] = useState(null);
@@ -38,6 +54,46 @@ function ChatPage() {
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
 
   const [error, setError] = useState("");
+
+  /* Create one chat-selection function */
+  const selectChat = useCallback(
+    (chat) => {
+      setSelectedChat(chat);
+
+      if (chat?._id) {
+        markChatRead(chat._id);
+      }
+    },
+    [markChatRead],
+  );
+
+  /* Synchronize selected chat with NotificationContext */
+  useEffect(() => {
+    setActiveChatId(selectedChat?._id || "");
+
+    return () => {
+      setActiveChatId("");
+    };
+  }, [selectedChat?._id, setActiveChatId]);
+
+  /* Handle desktop-notification clicks */
+  useEffect(() => {
+    if (!requestedChatId) {
+      return;
+    }
+
+    const requestedChat = chats.find((chat) => {
+      return chat._id === requestedChatId;
+    });
+
+    if (!requestedChat) {
+      return;
+    }
+
+    selectChat(requestedChat);
+
+    clearRequestedChat();
+  }, [requestedChatId, chats, selectChat, clearRequestedChat]);
 
   useEffect(() => {
     let isActive = true;
@@ -130,7 +186,7 @@ function ChatPage() {
       return upsertChatAtTop(currentChats, chat);
     });
 
-    setSelectedChat(chat);
+    selectChat(chat);
   }
 
   function handleGroupLeft(chatId) {
@@ -246,6 +302,8 @@ function ChatPage() {
 
         <ConnectionStatus />
 
+        <NotificationSettings />
+
         <section className="user-search">
           <label htmlFor="user-search">Find a user</label>
 
@@ -340,8 +398,9 @@ function ChatPage() {
                   isSelected={isSelected}
                   isConnected={isConnected}
                   isUserOnline={isUserOnline}
+                  unreadCount={getUnreadCount(chat._id)}
                   onSelect={() => {
-                    setSelectedChat(chat);
+                    selectChat(chat);
                   }}
                 />
               );
@@ -380,6 +439,28 @@ function ChatPage() {
           setIsCreateGroupOpen(false);
         }}
         onCreated={handleChatUpdated}
+      />
+
+      <NotificationToast
+        notification={toast}
+        onOpen={() => {
+          if (!toast?.chatId) {
+            dismissToast();
+
+            return;
+          }
+
+          const targetChat = chats.find((chat) => {
+            return chat._id === toast.chatId;
+          });
+
+          if (targetChat) {
+            selectChat(targetChat);
+          }
+
+          dismissToast();
+        }}
+        onDismiss={dismissToast}
       />
     </main>
   );

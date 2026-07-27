@@ -4,12 +4,16 @@ const registerMessageHandlers = require("./message.handlers");
 
 const registerTypingHandlers = require("./typing.handlers");
 
-function registerSocketHandlers(socket) {
+const registerNotificationHandlers = require("./notification.handlers");
+
+function registerSocketHandlers(socket, io) {
   registerChatHandlers(socket);
 
-  registerMessageHandlers(socket);
+  registerMessageHandlers(socket, io);
 
   registerTypingHandlers(socket);
+
+  registerNotificationHandlers(socket);
 }
 
 module.exports = registerSocketHandlers;

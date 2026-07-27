@@ -350,6 +350,41 @@ export function SocketProvider({ children }) {
     currentSocket.connect();
   }, []);
 
+  useEffect(() => {
+    if (!socket) {
+      return undefined;
+    }
+
+    function claimNotificationFocus() {
+      if (!socket.connected || document.visibilityState !== "visible") {
+        return;
+      }
+
+      socket.emit(SOCKET_EVENTS.NOTIFICATION_FOCUS, {});
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        claimNotificationFocus();
+      }
+    }
+
+    socket.on("connect", claimNotificationFocus);
+
+    window.addEventListener("focus", claimNotificationFocus);
+    window.addEventListener("pointerdown", claimNotificationFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    claimNotificationFocus();
+
+    return () => {
+      socket.off("connect", claimNotificationFocus);
+      window.removeEventListener("focus", claimNotificationFocus);
+      window.removeEventListener("pointerdown", claimNotificationFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [socket]);
+
   const disconnectSocket = useCallback(() => {
     const currentSocket = socketRef.current;
 

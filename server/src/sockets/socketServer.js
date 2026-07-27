@@ -95,7 +95,7 @@ function initializeSocketServer(httpServer) {
       connectionCount: connectionState.connectionCount,
     });
 
-    registerSocketHandlers(socket);
+    registerSocketHandlers(socket, io);
 
     async function initializePresence() {
       const onlineUserIds = await getOnlinePresencePeerIds(userId);

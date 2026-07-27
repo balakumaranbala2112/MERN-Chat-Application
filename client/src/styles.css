@@ -1285,3 +1285,130 @@ h1 {
     transform: translateY(-3px);
   }
 }
+
+.notification-settings {
+  display: grid;
+  gap: 10px;
+  margin: 0 14px 14px;
+  padding: 14px;
+  border: 1px solid #dfe5ee;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.notification-settings__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.notification-clear-button {
+  padding: 5px 8px;
+  border: 0;
+  color: #4054d8;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.notification-setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: #475467;
+  font-size: 12px;
+}
+
+.notification-setting-row .secondary-button {
+  min-height: 31px;
+  padding: 6px 9px;
+  font-size: 11px;
+}
+
+.notification-setting-note {
+  margin: -3px 0 0;
+  color: #667085;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.chat-list-item {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.unread-badge {
+  min-width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: #4054d8;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.notification-toast {
+  position: fixed;
+  z-index: 150;
+  right: 22px;
+  bottom: 22px;
+  width: min(calc(100vw - 44px), 370px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  color: #ffffff;
+  background: #1d2939;
+  border-radius: 14px;
+  box-shadow: 0 22px 60px rgba(16, 24, 40, 0.28);
+}
+
+.notification-toast__content {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+}
+
+.notification-toast__content strong,
+.notification-toast__content span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notification-toast__content span {
+  color: #d0d5dd;
+  font-size: 13px;
+}
+
+.notification-toast__close {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 18px;
+}
+
+@media (max-width: 600px) {
+  .notification-toast {
+    right: 14px;
+    bottom: 14px;
+    left: 14px;
+    width: auto;
+  }
+}
