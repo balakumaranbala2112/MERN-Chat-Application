@@ -2,16 +2,14 @@ const dotenv = require("dotenv");
 
 dotenv.config();
 
-const requiredVariables = ["MONGO_URI", "JWT_SECRET", "CLIENT_URL"];
+function requireEnvironmentVariable(key) {
+  const value = process.env[key]?.trim();
 
-const missingVariables = requiredVariables.filter((key) => {
-  return !process.env[key]?.trim();
-});
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${key}`);
+  }
 
-if (missingVariables.length > 0) {
-  throw new Error(
-    `Missing required environment variables: ${missingVariables.join(", ")}`,
-  );
+  return value;
 }
 
 function parsePort(value) {
@@ -25,10 +23,18 @@ function parsePort(value) {
 }
 
 function parseOrigins(value) {
-  return value
+  const origins = value
     .split(",")
-    .map((origin) => origin.trim().replace(/\/$/, ""))
+    .map((origin) => {
+      return origin.trim().replace(/\/+$/, "");
+    })
     .filter(Boolean);
+
+  if (origins.length === 0) {
+    throw new Error("CLIENT_URL must contain at least one valid origin");
+  }
+
+  return origins;
 }
 
 const env = Object.freeze({
@@ -36,15 +42,21 @@ const env = Object.freeze({
 
   port: parsePort(process.env.PORT),
 
-  mongoUri: process.env.MONGO_URI.trim(),
+  mongoUri: requireEnvironmentVariable("MONGO_URI"),
 
-  jwtSecret: process.env.JWT_SECRET.trim(),
+  jwtSecret: requireEnvironmentVariable("JWT_SECRET"),
 
   jwtExpiresIn: process.env.JWT_EXPIRES_IN?.trim() || "7d",
 
-  clientOrigins: parseOrigins(process.env.CLIENT_URL),
+  clientOrigins: parseOrigins(requireEnvironmentVariable("CLIENT_URL")),
 
   jsonBodyLimit: process.env.JSON_BODY_LIMIT?.trim() || "100kb",
+
+  cloudinaryCloudName: requireEnvironmentVariable("CLOUDINARY_CLOUD_NAME"),
+
+  cloudinaryApiKey: requireEnvironmentVariable("CLOUDINARY_API_KEY"),
+
+  cloudinaryApiSecret: requireEnvironmentVariable("CLOUDINARY_API_SECRET"),
 });
 
 module.exports = env;

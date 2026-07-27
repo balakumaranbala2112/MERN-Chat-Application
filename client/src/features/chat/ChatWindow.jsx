@@ -26,6 +26,8 @@ import { useTypingIndicator } from "./useTypingIndicator";
 
 import { getChatPresenceLabel } from "./presence.utils";
 
+import { uploadAttachment } from "../../api/messageApi";
+
 function ChatWindow({
   chat,
   currentUser,
@@ -72,6 +74,10 @@ function ChatWindow({
   const [error, setError] = useState("");
 
   const [showGroupSettings, setShowGroupSettings] = useState(false);
+
+  const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
+
+  const [attachmentUploadProgress, setAttachmentUploadProgress] = useState(0);
 
   useEffect(() => {
     if (showGroupSettings) {
@@ -354,6 +360,62 @@ function ChatWindow({
     });
   }
 
+  async function handleSendAttachment({ file, caption }) {
+    if (isUploadingAttachment) {
+      return;
+    }
+
+    const clientMessageId = generateClientMessageId();
+
+    setIsUploadingAttachment(true);
+
+    setAttachmentUploadProgress(0);
+
+    setError("");
+
+    try {
+      const result = await uploadAttachment(
+        chat._id,
+
+        {
+          file,
+
+          caption,
+
+          clientMessageId,
+
+          onProgress(percentage) {
+            setAttachmentUploadProgress(percentage);
+          },
+        },
+      );
+
+      setMessages((currentMessages) => {
+        return upsertMessage(
+          currentMessages,
+
+          result.message,
+        );
+      });
+
+      onMessageConfirmed(result.message);
+
+      return result.message;
+    } catch (requestError) {
+      const message =
+        requestError.response?.data?.message ||
+        "Attachment could not be uploaded";
+
+      setError(message);
+
+      throw requestError;
+    } finally {
+      setIsUploadingAttachment(false);
+
+      setAttachmentUploadProgress(0);
+    }
+  }
+
   function handleRetry(message) {
     emitTextMessage({
       content: message.content,
@@ -432,8 +494,11 @@ function ChatWindow({
           <MessageComposer
             disabled={!isConnected}
             onSend={handleSend}
+            onSendAttachment={handleSendAttachment}
             onTypingActivity={noteTypingActivity}
             onTypingStop={stopTyping}
+            isUploadingAttachment={isUploadingAttachment}
+            uploadProgress={attachmentUploadProgress}
           />
         </>
       )}

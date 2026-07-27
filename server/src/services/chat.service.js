@@ -24,7 +24,17 @@ function populateChatQuery(query) {
     })
     .populate({
       path: "latestMessage",
-      select: "sender content chat createdAt updatedAt",
+
+      select: [
+        "sender",
+        "chat",
+        "clientMessageId",
+        "messageType",
+        "content",
+        "attachment",
+        "createdAt",
+        "updatedAt",
+      ].join(" "),
 
       populate: {
         path: "sender",

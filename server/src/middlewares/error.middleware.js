@@ -1,4 +1,5 @@
 const env = require("../config/env");
+const multer = require("multer");
 
 function notFound(req, res, next) {
   const error = new Error(`Route not found: ${req.method} ${req.originalUrl}`);
@@ -17,6 +18,22 @@ function errorHandler(error, req, res, next) {
   let message = error.message || "Internal server error";
 
   let details = error.details;
+
+  if (error instanceof multer.MulterError) {
+    if (error.code === "LIMIT_FILE_SIZE") {
+      statusCode = 413;
+
+      message = "Attachment cannot exceed 10 MB";
+    } else if (error.code === "LIMIT_UNEXPECTED_FILE") {
+      statusCode = 400;
+
+      message = "Only one file using the field name 'file' is allowed";
+    } else {
+      statusCode = 400;
+
+      message = error.message || "Invalid attachment upload";
+    }
+  }
 
   if (error.name === "ValidationError") {
     statusCode = 400;

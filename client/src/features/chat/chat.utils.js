@@ -45,13 +45,25 @@ export function getChatSubtitle(chat) {
     return "";
   }
 
-  if (chat.latestMessage) {
-    return chat.latestMessage.content;
+  const latestMessage = chat.latestMessage;
+
+  if (!latestMessage) {
+    return chat.isGroupChat
+      ? `${chat.users?.length || 0} members`
+      : "No messages yet";
   }
 
-  return chat.isGroupChat
-    ? `${chat.users?.length || 0} members`
-    : "No messages yet";
+  if (latestMessage.messageType === "image") {
+    return latestMessage.content ? `Image: ${latestMessage.content}` : "Image";
+  }
+
+  if (latestMessage.messageType === "file") {
+    const fileName = latestMessage.attachment?.originalName;
+
+    return fileName ? `File: ${fileName}` : "File attachment";
+  }
+
+  return latestMessage.content || "New message";
 }
 
 export function upsertChatAtTop(chats, incomingChat) {
