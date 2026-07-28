@@ -59,12 +59,48 @@ function parseOrigins(value) {
   return origins;
 }
 
+function requireMongoUri() {
+  const value = requireEnvironmentVariable("MONGO_URI", "mongodb://127.0.0.1:27017/talkative")
+    .replace(/^["']|["']$/g, "")
+    .trim();
+
+  if (
+    !value.startsWith("mongodb://") &&
+    !value.startsWith("mongodb+srv://")
+  ) {
+    throw new Error(
+      "MONGO_URI must be a valid MongoDB connection string",
+    );
+  }
+
+  if (
+    isProduction &&
+    value.includes("localhost")
+  ) {
+    throw new Error(
+      "Production MONGO_URI cannot use localhost",
+    );
+  }
+
+  if (
+    value.includes("<username>") ||
+    value.includes("<password>") ||
+    value.includes("<cluster")
+  ) {
+    throw new Error(
+      "MONGO_URI still contains placeholder values",
+    );
+  }
+
+  return value;
+}
+
 const env = Object.freeze({
   nodeEnv: process.env.NODE_ENV?.trim() || "development",
 
   port: parsePort(process.env.PORT),
 
-  mongoUri: requireEnvironmentVariable("MONGO_URI", "mongodb://127.0.0.1:27017/talkative"),
+  mongoUri: requireMongoUri(),
 
   jwtSecret: requireEnvironmentVariable("JWT_SECRET", "dev-secret-change-me-in-production-1234567890"),
 

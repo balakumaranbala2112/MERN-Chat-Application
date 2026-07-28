@@ -10,40 +10,58 @@ if (env.nodeEnv === "development") {
   }
 }
 
-async function connectDB() {
-  try {
-    if (env.nodeEnv === "development") {
-      console.log("Node DNS servers in use:", dns.getServers());
-    }
+// Register connection events ONCE
+mongoose.connection.on("connected", () => {
+  console.log("Mongoose connection established");
+});
 
-    const connection = await mongoose.connect(env.mongoUri, {
-      serverSelectionTimeoutMS: 10000,
+mongoose.connection.on("disconnected", () => {
+  console.warn("Mongoose connection disconnected");
+});
+
+mongoose.connection.on("error", (error) => {
+  console.error("Mongoose connection error", {
+    name: error.name,
+    message: error.message,
+  });
+});
+
+let connectionPromise = null;
+
+async function connectDB() {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+
+  if (connectionPromise) {
+    return connectionPromise;
+  }
+
+  connectionPromise = mongoose
+    .connect(env.mongoUri, {
+      serverSelectionTimeoutMS: 15000,
+      connectTimeoutMS: 15000,
+      maxPoolSize: 10,
+      minPoolSize: 0,
+      bufferCommands: false,
+    })
+    .then(() => {
+      console.log("MongoDB connected", {
+        host: mongoose.connection.host,
+        database: mongoose.connection.name,
+      });
+      return mongoose.connection;
+    })
+    .catch((error) => {
+      connectionPromise = null;
+      console.error("MongoDB connection failed", {
+        name: error.name,
+        message: error.message,
+      });
+      throw error;
     });
 
-    console.log(
-      `MongoDB connected: ${connection.connection.host}/${connection.connection.name}`,
-    );
-
-    return connection;
-  } catch (error) {
-    if (
-      error.message.includes("querySrv") ||
-      error.message.includes("ECONNREFUSED") ||
-      error.message.includes("ENOTFOUND")
-    ) {
-      console.error("\nMongoDB Connection DNS Resolution Error!");
-      console.error(
-        "The connection string uses 'mongodb+srv://' which requires SRV DNS records support."
-      );
-      console.error(
-        "This commonly fails on some ISPs or local networks on Windows."
-      );
-      console.error(
-        "👉 Solution: Local Node.js process DNS servers were overriden. Check your internet connection.\n"
-      );
-    }
-    throw error;
-  }
+  return connectionPromise;
 }
 
 module.exports = connectDB;

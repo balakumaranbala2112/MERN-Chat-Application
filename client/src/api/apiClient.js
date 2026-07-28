@@ -31,7 +31,9 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (
+    if (error.response && error.response.status === 503) {
+      error.message = "The database is temporarily unavailable. Please try again shortly.";
+    } else if (
       error.code === "ECONNABORTED" ||
       (error.message && error.message.toLowerCase().includes("timeout"))
     ) {

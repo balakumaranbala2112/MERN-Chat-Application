@@ -120,6 +120,30 @@ CLOUDINARY_API_SECRET=YOUR_CLOUDINARY_API_SECRET
 
 ---
 
+### MongoDB Atlas Database Configuration
+To connect the backend application successfully, configure MongoDB Atlas with these requirements:
+
+#### 1. MongoDB Database User:
+- Create a dedicated database user in the **Database Access** section of your Atlas Dashboard.
+- Provide the user with the required read and write permissions (e.g. `readWriteAnyDatabase` or specific database role).
+- *Note: Your Atlas website login account is different from a MongoDB Database User.*
+
+#### 2. Network Access Whitelisting:
+- For Vercel testing and production deployment, add `0.0.0.0/0` (Allow access from anywhere) to the IP Whitelist in the **Network Access** section.
+  > [!WARNING]
+  > Allowing access from anywhere requires that you use strong database passwords.
+- Stricter security options include configuring static IP integrations or VPC private networking when available.
+
+#### 3. Connection String Formatting (`MONGO_URI`):
+- Format your connection string exactly as follows:
+  ```env
+  MONGO_URI=mongodb+srv://DATABASE_USERNAME:ENCODED_DATABASE_PASSWORD@CLUSTER_HOST/talkative?retryWrites=true&w=majority
+  ```
+- Make sure reserved characters in your database user's password (e.g. `@`, `:`, `/`, `+`) are properly percent-encoded (e.g. `@` becomes `%40`).
+- Remember to redeploy your Vercel project after updating environment variables.
+
+---
+
 ### Google Cloud Console OAuth Configuration
 For the OAuth 2.0 Web Client, configure the following settings:
 

@@ -58,12 +58,13 @@ async function startServer() {
     await connectDB();
 
     httpServer.listen(env.port, () => {
-      console.log(`Server running at http://localhost:${env.port}`);
-      console.log(`Health check: http://localhost:${env.port}/api/health`);
-      console.log(`Socket.IO path: http://localhost:${env.port}/socket.io`);
+      console.log(`Server running on port ${env.port}`);
     });
   } catch (error) {
-    console.error("Server startup failed:", error.message);
+    console.error("Server startup failed", {
+      name: error.name,
+      message: error.message,
+    });
 
     process.exit(1);
   }
