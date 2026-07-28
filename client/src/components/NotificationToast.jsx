@@ -6,7 +6,7 @@
  * chat workspace. Existing NotificationContext behavior is preserved.
  */
 
-import React from "react";
+import React, { useState } from "react";
 import { useNotifications } from "../context/NotificationContext";
 import "./NotificationToast.css";
 
@@ -16,6 +16,12 @@ export default function NotificationToast() {
     dismissToast,
     setActiveChatId,
   } = useNotifications();
+
+  const [picError, setPicError] = useState(false);
+
+  React.useEffect(() => {
+    setPicError(false);
+  }, [toast?.id]);
 
   if (!toast) {
     return null;
@@ -78,11 +84,13 @@ export default function NotificationToast() {
         aria-label={`Open message from ${senderName}`}
       >
         <span className="notification-toast__avatar-wrap">
-          {senderAvatar ? (
+          {senderAvatar && !picError ? (
             <img
               src={senderAvatar}
               alt={senderName}
               className="notification-toast__avatar"
+              referrerPolicy="no-referrer"
+              onError={() => setPicError(true)}
             />
           ) : (
             <span className="notification-toast__avatar-placeholder">

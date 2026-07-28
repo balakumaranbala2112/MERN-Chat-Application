@@ -60,16 +60,6 @@ function initializeSocketServer(httpServer) {
 
     const connectionState = addConnection(userId, socket.id);
 
-    console.log(
-      [
-        "Socket connected",
-        `user=${user.email}`,
-        `socket=${socket.id}`,
-        `transport=${socket.conn.transport.name}`,
-        `connections=${connectionState.connectionCount}`,
-      ].join(" | "),
-    );
-
     socket.emit(SOCKET_EVENTS.CONNECTION_READY, {
       socketId: socket.id,
 
@@ -126,44 +116,17 @@ function initializeSocketServer(httpServer) {
     socket.conn.once("upgrade", () => {
       const transport = socket.conn.transport.name;
 
-      console.log(
-        [
-          "Socket transport upgraded",
-          `user=${user.email}`,
-          `socket=${socket.id}`,
-          `transport=${transport}`,
-        ].join(" | "),
-      );
-
       socket.emit(SOCKET_EVENTS.CONNECTION_TRANSPORT, {
         transport,
       });
     });
 
     socket.on("disconnecting", (reason) => {
-      console.log(
-        [
-          "Socket disconnecting",
-          `user=${user.email}`,
-          `socket=${socket.id}`,
-          `reason=${reason}`,
-          `rooms=${[...socket.rooms].join(",")}`,
-        ].join(" | "),
-      );
+      void reason;
     });
 
     socket.on("disconnect", (reason) => {
       const remainingState = removeConnection(userId, socket.id);
-
-      console.log(
-        [
-          "Socket disconnected",
-          `user=${user.email}`,
-          `socket=${socket.id}`,
-          `reason=${reason}`,
-          `remainingConnections=${remainingState.connectionCount}`,
-        ].join(" | "),
-      );
 
       if (remainingState.connectionCount > 0) {
         io.to(personalRoom).emit(SOCKET_EVENTS.USER_CONNECTION_COUNT, {

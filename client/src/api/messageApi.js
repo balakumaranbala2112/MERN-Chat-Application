@@ -1,6 +1,6 @@
 import apiClient from "./apiClient";
 
-export async function getMessages(chatId, { cursor = null, limit = 30 } = {}) {
+export async function getMessages(chatId, { cursor = null, limit = 30, signal = null } = {}) {
   const params = {
     limit,
   };
@@ -11,6 +11,7 @@ export async function getMessages(chatId, { cursor = null, limit = 30 } = {}) {
 
   const response = await apiClient.get(`/messages/${chatId}`, {
     params,
+    signal,
   });
 
   return {

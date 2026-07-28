@@ -6,7 +6,7 @@
  * chat workspace. Existing actions and state remain unchanged.
  */
 
-import React from "react";
+import React, { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import talkativeLogo from "../../assets/talkative-logo.png";
 import "./NavRail.css";
@@ -20,6 +20,7 @@ export default function NavRail({
   unreadCount = 0,
 }) {
   const { user } = useAuth();
+  const [picError, setPicError] = useState(false);
 
   function getInitials(name) {
     if (!name) {
@@ -208,11 +209,13 @@ export default function NavRail({
           onClick={handleProfileClick}
         >
           <span className="nav-rail-avatar-ring">
-            {user?.pic ? (
+            {user?.pic && !picError ? (
               <img
                 src={user.pic}
                 alt={user.name}
                 className="nav-rail-avatar-img"
+                referrerPolicy="no-referrer"
+                onError={() => setPicError(true)}
               />
             ) : (
               <span className="nav-rail-avatar-placeholder">

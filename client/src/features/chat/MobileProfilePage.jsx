@@ -6,7 +6,7 @@
  * Talkative chat workspace.
  */
 
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import NotificationSettings from "../../components/NotificationSettings";
@@ -14,6 +14,7 @@ import "./MobileProfilePage.css";
 
 export default function MobileProfilePage() {
   const { user, logout } = useAuth();
+  const [picError, setPicError] = useState(false);
   const navigate = useNavigate();
 
   if (!user) {
@@ -94,11 +95,13 @@ export default function MobileProfilePage() {
 
           <div className="mobile-profile-card__content">
             <div className="mobile-profile-avatar-wrap">
-              {user.pic ? (
+              {user.pic && !picError ? (
                 <img
                   src={user.pic}
                   alt={user.name}
                   className="mobile-profile-avatar-xl"
+                  referrerPolicy="no-referrer"
+                  onError={() => setPicError(true)}
                 />
               ) : (
                 <div className="mobile-profile-avatar-placeholder-xl">

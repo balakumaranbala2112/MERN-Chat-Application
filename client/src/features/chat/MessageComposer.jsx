@@ -119,19 +119,21 @@ export default function MessageComposer({
             ...response.message,
             clientMessageId,
           });
+          
+          setAttachment(null);
+          setText("");
+
+          if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+          }
+
+          stopTypingActivity();
         }
       } catch (error) {
         console.error("Failed to upload attachment:", error);
+        alert(`Failed to upload attachment: ${error.response?.data?.message || error.message || "Please check your network and file size."}`);
       } finally {
         setIsUploading(false);
-        setAttachment(null);
-        setText("");
-
-        if (fileInputRef.current) {
-          fileInputRef.current.value = "";
-        }
-
-        stopTypingActivity();
       }
 
       return;

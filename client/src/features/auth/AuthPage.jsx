@@ -1,21 +1,14 @@
-/**
- * Authentication Page Component
- * Path: src/features/auth/AuthPage.jsx
- *
- * Premium responsive redesign.
- * Existing login/register API behavior is preserved.
- */
-
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import talkativeLogo from "../../assets/talkative-logo.png";
+import env from "../../config/env";
 import "./AuthPage.css";
 
 export default function AuthPage({
   initialMode = "login",
   onBackToLanding,
 }) {
-  const { login, register } = useAuth();
+  const { login, register, loginWithGoogle } = useAuth();
 
   const [mode, setMode] = useState(initialMode);
   const [showPassword, setShowPassword] = useState(false);
@@ -33,6 +26,73 @@ export default function AuthPage({
     setMode(initialMode);
     setError(null);
   }, [initialMode]);
+
+  useEffect(() => {
+    if (!env.googleClientId) {
+      return undefined;
+    }
+
+    let isSubscribed = true;
+
+    const initializeGoogle = () => {
+      if (window.google && isSubscribed) {
+        window.google.accounts.id.initialize({
+          client_id: env.googleClientId,
+          callback: async (response) => {
+            if (!isSubscribed) return;
+            setError(null);
+            setIsSubmitting(true);
+            try {
+              await loginWithGoogle(response.credential);
+            } catch (err) {
+              const message =
+                err.response?.data?.message ||
+                err.message ||
+                "Google Sign-in failed. Please try again.";
+              setError(message);
+            } finally {
+              if (isSubscribed) {
+                setIsSubmitting(false);
+              }
+            }
+          },
+        });
+
+        const btnElement = document.getElementById("google-signin-btn");
+        if (btnElement) {
+          const parentWidth = btnElement.parentElement
+            ? btnElement.parentElement.clientWidth
+            : 0;
+          const targetWidth = Math.min(
+            400,
+            Math.max(200, parentWidth || 380),
+          );
+
+          window.google.accounts.id.renderButton(btnElement, {
+            theme: "outline",
+            size: "large",
+            width: String(targetWidth),
+            shape: "rectangular",
+          });
+        }
+      }
+    };
+
+    if (window.google) {
+      initializeGoogle();
+    } else {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = initializeGoogle;
+      document.body.appendChild(script);
+    }
+
+    return () => {
+      isSubscribed = false;
+    };
+  }, [loginWithGoogle]);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -235,30 +295,6 @@ export default function AuthPage({
           <div className="ap-panel">
             <div className="ap-panel-accent" aria-hidden="true" />
 
-            <div
-              className="ap-mode-switch"
-              role="group"
-              aria-label="Choose authentication mode"
-            >
-              <button
-                type="button"
-                className={isLogin ? "is-active" : ""}
-                onClick={() => changeMode("login")}
-                aria-pressed={isLogin}
-              >
-                Log in
-              </button>
-
-              <button
-                type="button"
-                className={!isLogin ? "is-active" : ""}
-                onClick={() => changeMode("register")}
-                aria-pressed={!isLogin}
-              >
-                Create account
-              </button>
-            </div>
-
             <div className="ap-panel-heading">
               <span className="ap-mobile-kicker">
                 {isLogin ? "Welcome back" : "Get started"}
@@ -426,22 +462,35 @@ export default function AuthPage({
               </button>
             </form>
 
-            <div className="ap-divider">
-              <span />
-              <p>{isLogin ? "New to Talkative?" : "Already registered?"}</p>
-              <span />
-            </div>
+            {env.googleClientId && (
+              <>
+                <div className="ap-oauth-divider">
+                  <span />
+                  <p>or</p>
+                  <span />
+                </div>
 
-            <button
-              type="button"
-              className="ap-secondary-action"
-              onClick={() => changeMode(isLogin ? "register" : "login")}
-              disabled={isSubmitting}
-            >
-              {isLogin
-                ? "Create a new account"
-                : "Return to login"}
-            </button>
+                <div className="ap-google-btn-wrapper">
+                  <div id="google-signin-btn" />
+                </div>
+              </>
+            )}
+
+            <div className="ap-footer-action">
+              <span>
+                {isLogin
+                  ? "New to Talkative?"
+                  : "Already have an account?"}
+              </span>
+              <button
+                type="button"
+                className="ap-link-btn"
+                onClick={() => changeMode(isLogin ? "register" : "login")}
+                disabled={isSubmitting}
+              >
+                {isLogin ? "Sign up" : "Log in"}
+              </button>
+            </div>
 
             <div className="ap-security-note">
               <span

@@ -89,4 +89,8 @@ process.on("uncaughtException", (error) => {
   shutdown("uncaughtException", 1);
 });
 
-startServer();
+if (process.env.NODE_ENV !== "production" || !process.env.VERCEL) {
+  startServer();
+}
+
+module.exports = app;

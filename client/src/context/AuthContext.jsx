@@ -51,6 +51,23 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    const interceptor = apiClient.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error.response && error.response.status === 401) {
+          localStorage.removeItem(AUTH_TOKEN_KEY);
+          setUser(null);
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    return () => {
+      apiClient.interceptors.response.eject(interceptor);
+    };
+  }, []);
+
   async function register(formData) {
     const response = await apiClient.post("/auth/register", formData);
 
@@ -71,6 +88,16 @@ export function AuthProvider({ children }) {
     return response.data.user;
   }
 
+  async function loginWithGoogle(googleToken) {
+    const response = await apiClient.post("/auth/google", { token: googleToken });
+
+    localStorage.setItem(AUTH_TOKEN_KEY, response.data.token);
+
+    setUser(response.data.user);
+
+    return response.data.user;
+  }
+
   function logout() {
     localStorage.removeItem(AUTH_TOKEN_KEY);
     setUser(null);
@@ -83,6 +110,7 @@ export function AuthProvider({ children }) {
       isAuthenticated: Boolean(user),
       register,
       login,
+      loginWithGoogle,
       logout,
     }),
     [user, isLoading],

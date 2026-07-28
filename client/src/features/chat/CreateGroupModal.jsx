@@ -23,6 +23,7 @@ export default function CreateGroupModal({
   const [error, setError] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [imageErrors, setImageErrors] = useState({});
 
   useEffect(() => {
     if (!isOpen) {
@@ -440,10 +441,17 @@ export default function CreateGroupModal({
                       className="create-group-member-pill"
                     >
                       <span className="create-group-member-pill__avatar">
-                        {selectedUser.pic ? (
+                        {selectedUser.pic && !imageErrors[selectedUser._id] ? (
                           <img
                             src={selectedUser.pic}
                             alt={selectedUser.name}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setImageErrors((prev) => ({
+                                ...prev,
+                                [selectedUser._id]: true,
+                              }))
+                            }
                           />
                         ) : (
                           getInitials(selectedUser.name)
@@ -599,10 +607,17 @@ export default function CreateGroupModal({
                       }
                     >
                       <span className="create-group-user-avatar">
-                        {searchUser.pic ? (
+                        {searchUser.pic && !imageErrors[searchUser._id] ? (
                           <img
                             src={searchUser.pic}
                             alt={searchUser.name}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setImageErrors((prev) => ({
+                                ...prev,
+                                [searchUser._id]: true,
+                              }))
+                            }
                           />
                         ) : (
                           getInitials(searchUser.name)

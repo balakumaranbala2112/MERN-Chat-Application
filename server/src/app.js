@@ -14,8 +14,22 @@ const messageRoutes = require("./routes/message.routes");
 
 /* Middlewares */
 const { notFound, errorHandler } = require("./middlewares/error.middleware");
+const connectDB = require("./config/db");
 
 const app = express();
+
+let dbConnected = false;
+app.use(async (req, res, next) => {
+  if (!dbConnected) {
+    try {
+      await connectDB();
+      dbConnected = true;
+    } catch (err) {
+      console.error("Database connection failed during request:", err.message);
+    }
+  }
+  next();
+});
 
 app.disable("x-powered-by");
 

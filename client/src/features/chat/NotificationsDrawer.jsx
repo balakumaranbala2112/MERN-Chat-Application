@@ -6,7 +6,7 @@
  * workspace. Existing NotificationContext behavior is preserved.
  */
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNotifications } from "../../context/NotificationContext";
 import "./NotificationsDrawer.css";
 
@@ -20,6 +20,8 @@ export default function NotificationsDrawer({
     markAllRead,
     totalUnread,
   } = useNotifications();
+
+  const [imageErrors, setImageErrors] = useState({});
 
   const notificationList = useMemo(() => {
     return Array.isArray(notifications)
@@ -356,11 +358,18 @@ export default function NotificationsDrawer({
                     )}
 
                     <span className="notifications-drawer-avatar-wrap">
-                      {senderAvatar ? (
+                      {senderAvatar && !imageErrors[notification.id || notificationId] ? (
                         <img
                           src={senderAvatar}
                           alt={senderName}
                           className="notifications-drawer-avatar"
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setImageErrors((prev) => ({
+                              ...prev,
+                              [notification.id || notificationId]: true,
+                            }))
+                          }
                         />
                       ) : (
                         <span className="notifications-drawer-avatar-placeholder">

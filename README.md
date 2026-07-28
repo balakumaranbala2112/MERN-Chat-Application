@@ -1,123 +1,88 @@
-# Talkative - Modern Real-Time MERN Messenger
+# Talkative — Production-Ready Real-Time MERN Messenger
 
-**Talkative** is a full-stack, enterprise-grade real-time chat application built using the MERN stack (MongoDB, Express, React, Node.js) styled with Google Stitch design system and powered by Socket.IO.
-
----
-
-## Key Features
-
-- **Google Stitch UI Design**: Beautiful, responsive interface with custom modular CSS, design tokens, dark mode elements, smooth glassmorphism header, and Google Inter typography.
-- **Authentication**: JWT authentication with persistent sessions, registration, login, and secure token validation.
-- **Real-Time Direct & Group Messaging**:
-  - One-on-one direct messaging with instant user search (`/api/users?search=...`).
-  - Unique `directChatKey` index to prevent duplicate 1-on-1 chats under high concurrency.
-  - Group chats with minimum member pre-validation (3 total members), rename, add/remove members, and admin reassignment.
-  - Real-time socket delivery (`message:new`, `chat:created`, `chat:updated`, `chat:removed`).
-- **Optimistic UI & Idempotent Sending**:
-  - Messages display optimistic `"sending"` status with unique `clientMessageId`.
-  - Reconciles with server response or flags `"failed"` status for retry without losing text input.
-- **Presence & Typing Indicators**:
-  - Multi-tab presence handling (`presence:sync`, `presence:user-online`).
-  - Scoped typing indicators (`typing:started`, `typing:stopped`).
-- **Unified Notification System**:
-  - Single authoritative state model for unread badges across sidebars, navigation rail, browser title, toasts, and desktop notifications.
-  - Audio chime toggle and permission-gated browser desktop notifications.
-- **Attachments & Media**:
-  - Image and file attachments via Cloudinary with progress tracking.
-  - Preserves selected file and caption on upload errors for easy retry.
-- **Responsive Mobile Navigation**:
-  - Seamless single-pane navigation (`show-sidebar` vs `show-chat`) on mobile devices.
+**Talkative** is a highly secure, full-stack, enterprise-grade real-time chat application built using the MERN stack (MongoDB, Express, React, Node.js) and powered by Socket.IO.
 
 ---
 
-## Technology Stack
+## 🚀 Deployment Architecture
 
-- **Frontend**: React 18, Vite 8, React Context, Axios, Socket.IO Client, Vanilla CSS (Google Stitch Design Tokens), Material Symbols Outlined icons.
-- **Backend**: Node.js, Express.js, MongoDB / Mongoose, Socket.IO, JWT, bcryptjs, Multer, Cloudinary.
-
----
-
-## Prerequisites
-
-- **Node.js**: `v18.0.0` or higher
-- **MongoDB**: Local MongoDB instance (`mongodb://127.0.0.1:27017/talkative`) or MongoDB Atlas cluster.
+The application is structured for clean separation of concerns and runs on the following layout in production:
+- **React + Vite Frontend**: Deployed to **Vercel** as a Static Single Page Application (SPA).
+- **Express + Socket.IO Backend**: Deployed to **Render** or **Railway** as a persistent Node.js background service.
+- **Database**: **MongoDB Atlas** managed cloud database.
+- **Media Storage**: **Cloudinary** cloud storage for secure attachments.
 
 ---
 
-## Installation & Setup
+## 🔒 Security & Architecture Features
 
-### 1. Clone & Install Dependencies
+1. **Secure Google OAuth (GSI)**: Verified directly on the backend using the official `google-auth-library` Client verifier. Ensures token signatures, expirations, and audience matches are strictly enforced. Auto-provisions accounts securely with no password leaks.
+2. **Axios Response Interceptors**: Automatically captures `401 Unauthorized` responses on the client, cleanly purges local storage credentials, resets application authentication context state, disconnects active socket connections, and redirects users to login.
+3. **MIME & Signature Verification**: Enforces absolute file size limitations and allowed file types (`JPEG`, `PNG`, `WebP`, `GIF`, `PDF`). Validates the actual content magic byte signature of uploaded files rather than relying solely on user-provided MIME strings.
+4. **Idempotence & Race Prevention**: Restricts API calls to authorized members matching `req.user` / `socket.data.user` (preventing IDOR attacks). Employs unique direct-chat keys and client-side message IDs to prevent duplicate actions.
+5. **Removed Member Eviction**: Active Socket.IO rooms immediately evict sockets belonging to members when they are removed from a group chat, ensuring they cannot read subsequent messages or typing indicators.
+6. **Cursor Pagination**: Leverages MERN cursor pagination for messages, enabling loading older history incrementally on scroll up.
 
-```bash
-# Install backend dependencies
-cd server
-npm install
+---
 
-# Install frontend dependencies
-cd ../client
-npm install
-```
+## 🔧 Environment Variables Setup
 
-### 2. Environment Configuration
-
-Create a `.env` file in `server/`:
-
+### Client Configuration (`client/.env`)
+Create a `.env` file in the `client/` folder:
 ```env
-NODE_ENV=development
+VITE_API_URL=https://your-backend-api-domain.com/api
+VITE_SOCKET_URL=https://your-backend-api-domain.com
+VITE_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+```
+
+### Server Configuration (`server/.env`)
+Create a `.env` file in the `server/` folder:
+```env
+NODE_ENV=production
 PORT=5000
-CLIENT_URL=http://localhost:5173
-JSON_BODY_LIMIT=100kb
-
-MONGO_URI=mongodb://127.0.0.1:27017/talkative
-JWT_SECRET=your_long_random_jwt_secret_min_32_chars
+MONGO_URI=mongodb+srv://user:pass@cluster.mongodb.net/talkative
+JWT_SECRET=your-random-32char-secret-key
 JWT_EXPIRES_IN=7d
-
-# Optional Cloudinary Configuration
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
+CLIENT_URL=https://your-frontend-vercel-domain.vercel.app
+GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+CLOUDINARY_CLOUD_NAME=your-cloudinary-name
+CLOUDINARY_API_KEY=your-cloudinary-key
+CLOUDINARY_API_SECRET=your-cloudinary-secret
 ```
 
 ---
 
-## Running the Application
+## 🛠️ Workspace Commands
 
-### Development Mode
-
-Start backend and frontend concurrently from project root or in separate terminals:
-
+### Development
+Start the client and server concurrently from the root directory:
 ```bash
-# Terminal 1: Backend Server
-cd server
-npm run dev
-
-# Terminal 2: Frontend Client
-cd client
 npm run dev
 ```
 
-- **Frontend Application**: `http://localhost:5173`
-- **Backend REST API**: `http://localhost:5000/api`
-- **Health Check**: `http://localhost:5000/api/health`
-
----
-
-## Verification & Testing
-
-To run syntax and build checks:
-
+### Production Builds
 ```bash
-# Check server syntax
-cd server
-npm run check
-
-# Build client production bundle
-cd client
+# Build the Vite client bundle
 npm run build
+
+# Start the production backend server
+npm start
+```
+
+### Testing
+Run client and server test suites:
+```bash
+npm test
 ```
 
 ---
 
-## License
+## 📈 Known Scaling Limitations & Recommendations
 
+- **In-Memory Connection Registry**: The application tracks active connection socket IDs and user presence mappings locally in memory. This is optimal and cost-effective for single-instance Node servers (Render / Railway free/hobby tiers).
+- **Clustering Recommendation**: To scale horizontally across multiple instances (e.g. Autoscale on AWS ECS, Kubernetes, or Render clusters), configure Socket.IO with a **Redis Adapter** (`@socket.io/redis-adapter`) to sync presence and room broadcasts across node processes.
+
+---
+
+## 📄 License
 MIT License © 2026 Talkative Inc.

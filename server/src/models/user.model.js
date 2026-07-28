@@ -24,7 +24,7 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: [true, "Password is required"],
-      minlength: [6, "Password must contain at least 6 characters"],
+      minlength: [8, "Password must contain at least 8 characters"],
       maxlength: [128, "Password cannot exceed 128 characters"],
       select: false,
     },
@@ -34,6 +34,18 @@ const userSchema = new mongoose.Schema(
       trim: true,
       maxlength: [1000, "Profile picture URL is too long"],
       default: "",
+    },
+
+    authProvider: {
+      type: String,
+      enum: ["local", "google"],
+      default: "local",
+    },
+
+    googleSub: {
+      type: String,
+      sparse: true,
+      unique: true,
     },
   },
   {

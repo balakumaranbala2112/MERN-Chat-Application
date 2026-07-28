@@ -57,6 +57,11 @@ export default function ChatPage() {
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [activeTab, setActiveTab] = useState("chats");
 
+  // Pagination states
+  const [nextCursor, setNextCursor] = useState(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+
   // Drawer & Modal visibility
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
@@ -144,6 +149,8 @@ export default function ChatPage() {
   useEffect(() => {
     if (!activeChatId) {
       setMessages([]);
+      setNextCursor(null);
+      setHasMore(false);
       return;
     }
 
@@ -155,6 +162,8 @@ export default function ChatPage() {
         const res = await getMessages(activeChatId, { signal: controller.signal });
         if (!controller.signal.aborted) {
           setMessages(res.messages || []);
+          setNextCursor(res.pagination?.nextCursor || null);
+          setHasMore(res.pagination?.hasMore || false);
         }
       } catch (err) {
         if (err.name !== "CanceledError" && err.name !== "AbortError") {
@@ -179,6 +188,38 @@ export default function ChatPage() {
       }
     };
   }, [activeChatId, socket, isConnected]);
+
+  const loadOlderMessages = useCallback(async () => {
+    if (isLoadingOlder || !hasMore || !nextCursor || !activeChatId) {
+      return;
+    }
+
+    setIsLoadingOlder(true);
+    try {
+      const res = await getMessages(activeChatId, { cursor: nextCursor });
+      
+      setMessages((prev) => {
+        const newMsgs = res.messages || [];
+        const merged = [...newMsgs, ...prev];
+        const unique = [];
+        const seen = new Set();
+        for (const m of merged) {
+          const key = m._id || m.clientMessageId;
+          if (key && !seen.has(key)) {
+            seen.add(key);
+            unique.push(m);
+          }
+        }
+        return unique;
+      });
+      setNextCursor(res.pagination?.nextCursor || null);
+      setHasMore(res.pagination?.hasMore || false);
+    } catch (err) {
+      console.error("Failed to load older messages:", err);
+    } finally {
+      setIsLoadingOlder(false);
+    }
+  }, [isLoadingOlder, hasMore, nextCursor, activeChatId]);
 
   // Listen for socket real-time events
   const handleIncomingMessage = useCallback(
@@ -439,6 +480,9 @@ export default function ChatPage() {
               activeChat={activeChat}
               isLoadingMessages={isLoadingMessages}
               messages={messages}
+              hasMore={hasMore}
+              isLoadingOlder={isLoadingOlder}
+              onLoadOlder={loadOlderMessages}
               onBackToSidebar={() => navigate("/chats")}
               onOpenGroupSettings={() => setIsGroupSettingsOpen(true)}
               onSendMessage={handleSendMessage}

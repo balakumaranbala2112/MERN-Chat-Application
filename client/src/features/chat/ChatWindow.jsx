@@ -6,7 +6,7 @@
  * Existing presence, message, typing, composer, and action logic is preserved.
  */
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useSocket } from "../../context/SocketContext";
 import {
@@ -29,10 +29,18 @@ export default function ChatWindow({
   onOpenGroupSettings,
   onTriggerComingSoon,
   onBackToSidebar,
+  hasMore = false,
+  isLoadingOlder = false,
+  onLoadOlder,
 }) {
   const { user } = useAuth();
   const { isConnected, isUserOnline } = useSocket();
   const messagesEndRef = useRef(null);
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [activeChat]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -183,11 +191,13 @@ export default function ChatWindow({
           )}
 
           <div className="chat-header-avatar-wrap">
-            {avatar ? (
+            {avatar && !avatarError ? (
               <img
                 alt={title}
                 className="chat-header-avatar"
                 src={avatar}
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarError(true)}
               />
             ) : (
               <div className="chat-header-avatar-placeholder">
@@ -293,11 +303,27 @@ export default function ChatWindow({
 
       <section className="chat-window-messages" aria-label="Conversation messages">
         <div className="chat-window-messages__inner">
+          {hasMore && messages.length > 0 && (
+            <button
+              type="button"
+              className="chat-load-older"
+              disabled={isLoadingOlder}
+              onClick={onLoadOlder}
+            >
+              {isLoadingOlder ? "Loading older messages..." : "Load older messages"}
+            </button>
+          )}
+
           {messages.length === 0 && (
             <div className="chat-conversation-start">
               <div className="chat-conversation-start__avatar">
-                {avatar ? (
-                  <img src={avatar} alt="" />
+                {avatar && !avatarError ? (
+                  <img
+                    src={avatar}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarError(true)}
+                  />
                 ) : isGroup ? (
                   <span className="material-symbols-outlined">group</span>
                 ) : (

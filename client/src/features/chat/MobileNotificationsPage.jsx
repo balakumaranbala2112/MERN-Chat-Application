@@ -6,7 +6,7 @@
  * Talkative workspace. Existing notification and routing behavior is preserved.
  */
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "../../context/NotificationContext";
 import "./MobileNotificationsPage.css";
@@ -22,6 +22,8 @@ export default function MobileNotificationsPage({
     markAllRead,
     totalUnread,
   } = useNotifications();
+
+  const [imageErrors, setImageErrors] = useState({});
 
   const notificationList = useMemo(() => {
     return Array.isArray(notifications)
@@ -342,11 +344,18 @@ export default function MobileNotificationsPage({
                   )}
 
                   <span className="mobile-notification-avatar-wrap">
-                    {senderAvatar ? (
+                    {senderAvatar && !imageErrors[notification.id] ? (
                       <img
                         src={senderAvatar}
                         alt={senderName}
                         className="mobile-notification-avatar"
+                        referrerPolicy="no-referrer"
+                        onError={() =>
+                          setImageErrors((prev) => ({
+                            ...prev,
+                            [notification.id]: true,
+                          }))
+                        }
                       />
                     ) : (
                       <span className="mobile-notification-avatar-placeholder">

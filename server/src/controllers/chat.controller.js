@@ -9,7 +9,7 @@ const {
 } = require("../services/chat.service");
 
 const asyncHandler = require("../utils/asyncHandler");
-const { userRoom } = require("../sockets/roomNames");
+const { userRoom, chatRoom } = require("../sockets/roomNames");
 const SOCKET_EVENTS = require("../sockets/socket.events");
 
 function emitChatEvent(req, eventName, chat, targetUserIds = null) {
@@ -95,6 +95,11 @@ const removeGroupMember = asyncHandler(async function removeGroupMember(req, res
     targetUserId,
   });
 
+  const io = req.app.get("io");
+  if (io) {
+    io.in(userRoom(targetUserId)).socketsLeave(chatRoom(req.params.chatId));
+  }
+
   emitChatEvent(req, SOCKET_EVENTS.CHAT_UPDATED, chat);
   emitChatEvent(req, SOCKET_EVENTS.CHAT_REMOVED, chat, [targetUserId]);
 
@@ -111,12 +116,19 @@ const leaveGroupChat = asyncHandler(async function leaveGroupChat(req, res) {
     chatId: req.params.chatId,
   });
 
+  const io = req.app.get("io");
+  if (io) {
+    io.in(userRoom(currentUserId)).socketsLeave(chatRoom(req.params.chatId));
+  }
+
   emitChatEvent(req, SOCKET_EVENTS.CHAT_UPDATED, result.chat);
   emitChatEvent(req, SOCKET_EVENTS.CHAT_REMOVED, result.chat, [currentUserId]);
 
   res.status(200).json({
     success: true,
-    message: result.adminReassigned
+    message: result.archived
+      ? "You left the group and it has been archived since you were the final member."
+      : result.adminReassigned
       ? "You left the group and administrator rights were reassigned"
       : "You left the group",
     chat: result.chat,

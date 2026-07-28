@@ -92,14 +92,14 @@ async function getChatForMember({ chatId, userId }) {
 
   const chat = await Chat.findOne({
     _id: chatId,
-
     users: userId,
+    isArchived: { $ne: true },
   })
     .select("_id users")
     .lean();
 
   if (!chat) {
-    throw new AppError("Chat was not found or you do not have access", 404);
+    throw new AppError("Chat was not found, you do not have access, or the chat is archived", 404);
   }
 
   return chat;

@@ -492,6 +492,31 @@
   font-size: 11px;
 }
 
+.chat-load-older {
+  margin: 15px auto;
+  padding: 8px 16px;
+  display: block;
+  color: var(--cw-brand-600, #5b42e8);
+  background: #f8f7ff;
+  border: 1px solid #e9e5ff;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.chat-load-older:hover {
+  background: #e0dbff;
+  border-color: #c3b8ff;
+  transform: translateY(-1px);
+}
+
+.chat-load-older:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Message Stream Loading Skeletons */
 
 .message-list-loading {

@@ -382,14 +382,22 @@ async function leaveGroupChat({ currentUserId, chatId }) {
 
   assertGroupMember(chat, currentUserId);
 
-  if (chat.users.length === 1) {
-    throw new AppError(
-      "The final group member cannot leave. Delete or archive the group instead.",
-      409,
-    );
-  }
-
   const currentUserWasAdmin = sameObjectId(chat.groupAdmin, currentUserId);
+
+  if (chat.users.length === 1) {
+    chat.users = [];
+    chat.groupAdmin = null;
+    chat.isArchived = true;
+    await chat.save();
+
+    const populatedChat = await getPopulatedChatById(chat._id);
+    return {
+      chat: populatedChat,
+      adminReassigned: false,
+      newAdminId: null,
+      archived: true,
+    };
+  }
 
   const remainingMemberIds = chat.users.filter((memberId) => {
     return !sameObjectId(memberId, currentUserId);
@@ -415,6 +423,7 @@ async function leaveGroupChat({ currentUserId, chatId }) {
     adminReassigned: currentUserWasAdmin,
 
     newAdminId: newAdminId ? String(newAdminId) : null,
+    archived: false,
   };
 }
 
@@ -422,6 +431,7 @@ async function listChats({ currentUserId }) {
   const chats = await populateChatQuery(
     Chat.find({
       users: currentUserId,
+      isArchived: { $ne: true },
     }).sort({
       updatedAt: -1,
       _id: -1,

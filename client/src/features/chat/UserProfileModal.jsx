@@ -7,7 +7,7 @@
  * is preserved.
  */
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import NotificationSettings from "../../components/NotificationSettings";
 import "./UserProfileModal.css";
@@ -20,6 +20,8 @@ export default function UserProfileModal({
     user,
     logout,
   } = useAuth();
+
+  const [picError, setPicError] = useState(false);
 
   useEffect(() => {
     if (!isOpen) {
@@ -146,11 +148,13 @@ export default function UserProfileModal({
             />
 
             <div className="user-profile-avatar-wrap">
-              {user.pic ? (
+              {user.pic && !picError ? (
                 <img
                   src={user.pic}
                   alt={user.name}
                   className="user-profile-avatar"
+                  referrerPolicy="no-referrer"
+                  onError={() => setPicError(true)}
                 />
               ) : (
                 <div className="user-profile-avatar-placeholder">

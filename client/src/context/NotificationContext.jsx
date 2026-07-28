@@ -226,7 +226,24 @@ export function NotificationProvider({ children }) {
     updateUnread(() => {
       return {};
     });
+    setNotifications((prev) =>
+      prev.map((n) => ({
+        ...n,
+        read: true,
+      }))
+    );
   }, [updateUnread]);
+
+  const markNotificationRead = useCallback((notificationId) => {
+    setNotifications((prev) =>
+      prev.map((n) => {
+        if (n.id === notificationId) {
+          return { ...n, read: true };
+        }
+        return n;
+      })
+    );
+  }, []);
 
   const incrementUnread = useCallback(
     (message) => {
@@ -450,11 +467,9 @@ export function NotificationProvider({ children }) {
   useEffect(() => {
     if (!user?._id) {
       setUnreadByChat({});
-
+      setNotifications([]);
       dismissToast();
-
       setRequestedChatId("");
-
       return;
     }
 
@@ -645,6 +660,7 @@ export function NotificationProvider({ children }) {
       getUnreadCount,
       markChatRead,
       markAllRead,
+      markNotificationRead,
 
       toast,
       dismissToast,
@@ -672,6 +688,7 @@ export function NotificationProvider({ children }) {
       getUnreadCount,
       markChatRead,
       markAllRead,
+      markNotificationRead,
       toast,
       dismissToast,
       requestedChatId,

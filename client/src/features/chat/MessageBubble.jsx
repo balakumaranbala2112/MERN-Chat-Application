@@ -6,7 +6,7 @@
  * Talkative ChatWindow and MessageComposer.
  */
 
-import React from "react";
+import React, { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import "./MessageBubble.css";
 
@@ -15,6 +15,7 @@ export default function MessageBubble({
   isGroup = false,
 }) {
   const { user } = useAuth();
+  const [picError, setPicError] = useState(false);
 
   const sender =
     message?.sender && typeof message.sender === "object"
@@ -178,11 +179,13 @@ export default function MessageBubble({
     >
       {!isOutgoing && (
         <div className="message-avatar-wrap">
-          {senderAvatar ? (
+          {senderAvatar && !picError ? (
             <img
               src={senderAvatar}
               alt={senderName}
               className="message-avatar"
+              referrerPolicy="no-referrer"
+              onError={() => setPicError(true)}
             />
           ) : (
             <div

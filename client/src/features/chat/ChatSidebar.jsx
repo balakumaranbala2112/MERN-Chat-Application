@@ -48,6 +48,7 @@ export default function ChatSidebar({
   const { getUnreadCount } = useNotifications();
 
   const [searchTerm, setSearchTerm] = useState("");
+  const [imageErrors, setImageErrors] = useState({});
   const [filter, setFilter] = useState("all");
   const [userSearchResults, setUserSearchResults] = useState([]);
   const [isSearchingUsers, setIsSearchingUsers] = useState(false);
@@ -449,11 +450,18 @@ export default function ChatSidebar({
                       }
                     >
                       <div className="chat-avatar-wrap chat-avatar-wrap--search">
-                        {searchUser.pic ? (
+                        {searchUser.pic && !imageErrors[searchUser._id] ? (
                           <img
                             src={searchUser.pic}
                             alt={searchUser.name}
                             className="chat-avatar-img"
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setImageErrors((prev) => ({
+                                ...prev,
+                                [searchUser._id]: true,
+                              }))
+                            }
                           />
                         ) : (
                           <div className="chat-avatar-placeholder">
@@ -636,11 +644,18 @@ export default function ChatSidebar({
                   )}
 
                   <div className="chat-avatar-wrap">
-                    {avatar ? (
+                    {avatar && partner && !imageErrors[partner._id] ? (
                       <img
                         src={avatar}
                         alt={title}
                         className="chat-avatar-img"
+                        referrerPolicy="no-referrer"
+                        onError={() =>
+                          setImageErrors((prev) => ({
+                            ...prev,
+                            [partner._id]: true,
+                          }))
+                        }
                       />
                     ) : (
                       <div className="chat-avatar-placeholder">

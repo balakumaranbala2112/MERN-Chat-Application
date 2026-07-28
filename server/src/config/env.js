@@ -9,6 +9,22 @@ function requireEnvironmentVariable(key) {
     throw new Error(`Missing required environment variable: ${key}`);
   }
 
+  const placeholders = [
+    "YOUR_SECRET",
+    "YOUR_GOOGLE_CLIENT_ID_PLACEHOLDER",
+    "change-me",
+    "localhost",
+  ];
+
+  if (
+    (process.env.NODE_ENV || "").trim().toLowerCase() === "production" &&
+    placeholders.some((p) => value.includes(p))
+  ) {
+    throw new Error(
+      `Required environment variable ${key} contains an insecure placeholder or development value: "${value}"`
+    );
+  }
+
   return value;
 }
 
@@ -57,6 +73,8 @@ const env = Object.freeze({
   cloudinaryApiKey: requireEnvironmentVariable("CLOUDINARY_API_KEY"),
 
   cloudinaryApiSecret: requireEnvironmentVariable("CLOUDINARY_API_SECRET"),
+
+  googleClientId: requireEnvironmentVariable("GOOGLE_CLIENT_ID"),
 });
 
 module.exports = env;

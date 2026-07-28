@@ -20,6 +20,7 @@ export default function UserSearchModal({
   const [results, setResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isAccessing, setIsAccessing] = useState(false);
+  const [imageErrors, setImageErrors] = useState({});
 
   useEffect(() => {
     if (!isOpen) {
@@ -310,10 +311,17 @@ export default function UserSearchModal({
                     onClick={() => handleSelectUser(targetUser._id)}
                   >
                     <span className="user-search-avatar">
-                      {targetUser.pic ? (
+                      {targetUser.pic && !imageErrors[targetUser._id] ? (
                         <img
                           src={targetUser.pic}
                           alt={targetUser.name}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setImageErrors((prev) => ({
+                              ...prev,
+                              [targetUser._id]: true,
+                            }))
+                          }
                         />
                       ) : (
                         getInitials(targetUser.name)

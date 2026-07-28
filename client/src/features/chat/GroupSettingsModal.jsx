@@ -26,6 +26,7 @@ export default function GroupSettingsModal({
   const [groupName, setGroupName] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
   const [processingMemberId, setProcessingMemberId] = useState(null);
+  const [imageErrors, setImageErrors] = useState({});
 
   useEffect(() => {
     if (isOpen && activeChat) {
@@ -343,11 +344,18 @@ export default function GroupSettingsModal({
                   >
                     <div className="group-settings-member-info">
                       <div className="group-settings-avatar-wrap">
-                        {memberPic ? (
+                        {memberPic && !imageErrors[memberId] ? (
                           <img
                             src={memberPic}
                             alt={memberName}
                             className="group-settings-avatar"
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setImageErrors((prev) => ({
+                                ...prev,
+                                [memberId]: true,
+                              }))
+                            }
                           />
                         ) : (
                           <div className="group-settings-avatar-placeholder">
