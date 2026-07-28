@@ -6,8 +6,6 @@ const mongoose = require("mongoose");
 
 const env = require("./config/env");
 const { corsOptions } = require("./config/cors");
-const connectDB = require("./config/db");
-const { ensureDatabaseConnection } = require("./middlewares/database.middleware");
 
 /* Routes */
 const authRoutes = require("./routes/auth.routes");
@@ -25,20 +23,26 @@ app.disable("x-powered-by");
 // 1. CORS
 app.use(cors(corsOptions));
 
-// 2. Helmet
-app.use(helmet());
+// 2. Helmet with cross-origin resource policy for Cloudinary / asset sharing
+app.use(
+  helmet({
+    crossOriginResourcePolicy: {
+      policy: "cross-origin",
+    },
+  }),
+);
 
 // 3. Body parsers
 app.use(
   express.json({
-    limit: env.jsonBodyLimit,
+    limit: env.jsonBodyLimit || "100kb",
   }),
 );
 
 app.use(
   express.urlencoded({
     extended: false,
-    limit: env.jsonBodyLimit,
+    limit: env.jsonBodyLimit || "100kb",
   }),
 );
 
@@ -67,7 +71,7 @@ const authLimiter = rateLimit({
   },
 });
 
-// Informational Root Route (Does not require Database)
+// Informational Root Route
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
@@ -76,39 +80,24 @@ app.get("/", (req, res) => {
   });
 });
 
-// Real Health Check Route (Checks DB and pings)
+// Health Check Route — verifies real database state for Render
 app.get("/api/health", async (req, res) => {
-  try {
-    await connectDB();
-    await mongoose.connection.db.admin().ping();
+  const databaseConnected = mongoose.connection.readyState === 1;
 
-    return res.status(200).json({
-      success: true,
-      message: "Talkative API is healthy",
-      environment: env.nodeEnv,
-      database: "connected",
-      mongooseReadyState: mongoose.connection.readyState,
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error) {
-    console.error("Health check database failure", {
-      name: error.name,
-      message: error.message,
-    });
-
-    return res.status(503).json({
-      success: false,
-      message: "Talkative API is running but MongoDB is unavailable",
-      database: "disconnected",
-      mongooseReadyState: mongoose.connection.readyState,
-      timestamp: new Date().toISOString(),
-    });
-  }
+  return res.status(databaseConnected ? 200 : 503).json({
+    success: databaseConnected,
+    message: databaseConnected
+      ? "Talkative API is healthy"
+      : "Talkative API is running but MongoDB is unavailable",
+    database: databaseConnected ? "connected" : "disconnected",
+    socketTransport: "enabled",
+    environment: env.nodeEnv,
+    timestamp: new Date().toISOString(),
+  });
 });
 
-// 5. Database connection middleware & limiter for all remaining /api routes
+// 5. Rate limiter for all /api routes
 app.use("/api", apiLimiter);
-app.use("/api", ensureDatabaseConnection);
 
 // 6. API routes
 app.use("/api/auth", authLimiter, authRoutes);

@@ -24,7 +24,6 @@ async function shutdown(signal, exitCode = 0) {
 
   const forceShutdownTimer = setTimeout(() => {
     console.error("Forced shutdown after timeout");
-
     process.exit(1);
   }, 10000);
 
@@ -57,8 +56,8 @@ async function startServer() {
   try {
     await connectDB();
 
-    httpServer.listen(env.port, () => {
-      console.log(`Server running on port ${env.port}`);
+    httpServer.listen(env.port, "0.0.0.0", () => {
+      console.log(`Talkative server listening on port ${env.port}`);
     });
   } catch (error) {
     console.error("Server startup failed", {
@@ -90,8 +89,4 @@ process.on("uncaughtException", (error) => {
   shutdown("uncaughtException", 1);
 });
 
-if (process.env.NODE_ENV !== "production" || !process.env.VERCEL) {
-  startServer();
-}
-
-module.exports = app;
+startServer();
