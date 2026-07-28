@@ -1,42 +1,52 @@
-function removeTrailingSlash(value) {
-  return (value || "").replace(/\/$/, "");
+function normalizeUrl(value) {
+  return String(value || "")
+    .trim()
+    .replace(/\/+$/, "");
 }
 
-const isProd = import.meta.env.PROD;
+function readEnvironmentVariable(
+  key,
+  developmentFallback = "",
+) {
+  const value = String(import.meta.env[key] || "").trim();
 
-function validateEnv(key, value) {
-  if (isProd) {
-    if (!value) {
-      throw new Error(`Missing required frontend environment variable: ${key}`);
-    }
-    const placeholders = [
-      "YOUR_GOOGLE_CLIENT_ID_PLACEHOLDER",
-      "localhost",
-      "change-me",
-    ];
-    if (placeholders.some((p) => value.includes(p))) {
-      throw new Error(
-        `Frontend environment variable ${key} contains insecure placeholder or local development value: "${value}"`
-      );
-    }
+  if (import.meta.env.PROD && !value) {
+    throw new Error(
+      `Missing required production environment variable: ${key}`,
+    );
   }
-  return value;
+
+  return value || developmentFallback;
 }
 
-const rawApiUrl = import.meta.env.VITE_API_URL;
-const rawSocketUrl = import.meta.env.VITE_SOCKET_URL;
-const rawGoogleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+const apiUrl = normalizeUrl(
+  readEnvironmentVariable(
+    "VITE_API_URL",
+    "http://localhost:5000/api",
+  ),
+);
+
+const socketUrl = normalizeUrl(
+  readEnvironmentVariable(
+    "VITE_SOCKET_URL",
+    "http://localhost:5000",
+  ),
+);
+
+const googleClientId = readEnvironmentVariable(
+  "VITE_GOOGLE_CLIENT_ID",
+);
+
+if (import.meta.env.PROD && !apiUrl.endsWith("/api")) {
+  throw new Error(
+    "VITE_API_URL must end with /api in production",
+  );
+}
 
 const env = Object.freeze({
-  apiUrl: removeTrailingSlash(
-    validateEnv("VITE_API_URL", rawApiUrl || (isProd ? "" : "http://localhost:5000/api"))
-  ),
-
-  socketUrl: removeTrailingSlash(
-    validateEnv("VITE_SOCKET_URL", rawSocketUrl || (isProd ? "" : "http://localhost:5000"))
-  ),
-
-  googleClientId: validateEnv("VITE_GOOGLE_CLIENT_ID", rawGoogleClientId || ""),
+  apiUrl,
+  socketUrl,
+  googleClientId,
 });
 
 export default env;

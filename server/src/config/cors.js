@@ -1,7 +1,7 @@
 const env = require("./env");
 
 function normalizeOrigin(origin) {
-  return origin.replace(/\/$/, "");
+  return String(origin || "").trim().replace(/\/+$/, "");
 }
 
 function isAllowedOrigin(origin) {
@@ -26,9 +26,15 @@ const corsOptions = {
 
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 
-  allowedHeaders: ["Content-Type", "Authorization"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "Accept",
+    "Origin",
+    "X-Requested-With",
+  ],
 
-  credentials: false,
+  credentials: true,
 
   optionsSuccessStatus: 204,
 };

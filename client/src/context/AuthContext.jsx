@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
 
 import apiClient, { AUTH_TOKEN_KEY } from "../api/apiClient";
 
@@ -68,7 +68,7 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  async function register(formData) {
+  const register = useCallback(async (formData) => {
     const response = await apiClient.post("/auth/register", formData);
 
     localStorage.setItem(AUTH_TOKEN_KEY, response.data.token);
@@ -76,9 +76,9 @@ export function AuthProvider({ children }) {
     setUser(response.data.user);
 
     return response.data.user;
-  }
+  }, []);
 
-  async function login(credentials) {
+  const login = useCallback(async (credentials) => {
     const response = await apiClient.post("/auth/login", credentials);
 
     localStorage.setItem(AUTH_TOKEN_KEY, response.data.token);
@@ -86,9 +86,9 @@ export function AuthProvider({ children }) {
     setUser(response.data.user);
 
     return response.data.user;
-  }
+  }, []);
 
-  async function loginWithGoogle(googleToken) {
+  const loginWithGoogle = useCallback(async (googleToken) => {
     const response = await apiClient.post("/auth/google", { token: googleToken });
 
     localStorage.setItem(AUTH_TOKEN_KEY, response.data.token);
@@ -96,12 +96,12 @@ export function AuthProvider({ children }) {
     setUser(response.data.user);
 
     return response.data.user;
-  }
+  }, []);
 
-  function logout() {
+  const logout = useCallback(() => {
     localStorage.removeItem(AUTH_TOKEN_KEY);
     setUser(null);
-  }
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -113,7 +113,7 @@ export function AuthProvider({ children }) {
       loginWithGoogle,
       logout,
     }),
-    [user, isLoading],
+    [user, isLoading, register, login, loginWithGoogle, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

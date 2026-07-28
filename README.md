@@ -77,6 +77,62 @@ npm test
 
 ---
 
+## 🌐 Production Deployment Guides
+
+### Frontend Vercel Project Settings
+Configure the frontend on Vercel as follows:
+- **Root directory**: `client`
+- **Framework preset**: `Vite`
+- **Install command**: `npm ci`
+- **Build command**: `npm run build`
+- **Output directory**: `dist`
+
+**Frontend Environment Variables**:
+```env
+VITE_API_URL=https://talkative-server-ebon.vercel.app/api
+VITE_SOCKET_URL=https://talkative-server-ebon.vercel.app
+VITE_GOOGLE_CLIENT_ID=YOUR_REAL_GOOGLE_CLIENT_ID.apps.googleusercontent.com
+```
+> [!IMPORTANT]
+> Because Vite embeds environment variables in the bundle at build time, any changes to `VITE_*` variables require a redeployment (re-run build) of the frontend.
+
+---
+
+### Backend Vercel Project Settings
+Configure the backend on Vercel as follows:
+- **Root directory**: `server`
+- **Framework preset**: `Other` or `Node.js` (Serverless functions)
+
+**Backend Environment Variables**:
+```env
+NODE_ENV=production
+CLIENT_URL=https://talkative-theta.vercel.app
+MONGO_URI=YOUR_MONGODB_ATLAS_CONNECTION_STRING
+JWT_SECRET=YOUR_LONG_RANDOM_SECRET
+JWT_EXPIRES_IN=7d
+GOOGLE_CLIENT_ID=YOUR_REAL_GOOGLE_CLIENT_ID.apps.googleusercontent.com
+CLOUDINARY_CLOUD_NAME=YOUR_CLOUDINARY_NAME
+CLOUDINARY_API_KEY=YOUR_CLOUDINARY_API_KEY
+CLOUDINARY_API_SECRET=YOUR_CLOUDINARY_API_SECRET
+```
+> [!IMPORTANT]
+> Changes to backend environment variables require Vercel project redeployment to take effect.
+
+---
+
+### Google Cloud Console OAuth Configuration
+For the OAuth 2.0 Web Client, configure the following settings:
+
+#### Authorized JavaScript origins:
+- `https://talkative-theta.vercel.app`
+- `http://localhost:5173`
+*(Ensure these contain only the protocol and host; do NOT include paths like `/login` or `/api/auth/google`.)*
+
+#### Authorized redirect URIs:
+- The callback mode is implemented entirely in client-side Javascript using `response.credential` (it does not redirect back from Google to the server). Therefore, no Authorized Redirect URIs are required in production or development. You should remove the callback URI `http://localhost:5000/api/auth/google/callback` from your Google Console settings.
+
+---
+
 ## 📈 Known Scaling Limitations & Recommendations
 
 - **In-Memory Connection Registry**: The application tracks active connection socket IDs and user presence mappings locally in memory. This is optimal and cost-effective for single-instance Node servers (Render / Railway free/hobby tiers).

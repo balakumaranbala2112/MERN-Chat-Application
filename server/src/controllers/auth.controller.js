@@ -2,8 +2,15 @@ const User = require("../models/user.model");
 const AppError = require("../utils/AppError");
 const asyncHandler = require("../utils/asyncHandler");
 const { signAccessToken } = require("../utils/jwt");
+const env = require("../config/env");
+
 const crypto = require("crypto");
 const https = require("https");
+
+const { OAuth2Client } = require("google-auth-library");
+
+const googleClient = new OAuth2Client(env.googleClientId);
+
 
 function sanitizeUser(user) {
   return {
@@ -108,80 +115,92 @@ const getMe = asyncHandler(async function getMe(req, res) {
   });
 });
 
-const { OAuth2Client } = require("google-auth-library");
-const env = require("../config/env");
-
-const googleLogin = asyncHandler(async function googleLogin(req, res) {
+const googleLogin = asyncHandler(async function googleLogin(
+  req,
+  res,
+) {
   const token = String(req.body.token || "").trim();
 
   if (!token) {
     throw new AppError("Google token is required", 400);
   }
 
-  const googleClientId = env.googleClientId || process.env.GOOGLE_CLIENT_ID;
-  if (!googleClientId || googleClientId.includes("PLACEHOLDER")) {
-    throw new AppError("Google authentication is not configured on the server", 500);
-  }
+  let payload;
 
-  const oauthClient = new OAuth2Client(googleClientId);
-  let ticket;
   try {
-    ticket = await oauthClient.verifyIdToken({
+    const ticket = await googleClient.verifyIdToken({
       idToken: token,
-      audience: googleClientId,
+      audience: env.googleClientId,
     });
-  } catch (err) {
-    throw new AppError(`Google token verification failed: ${err.message}`, 400);
+
+    payload = ticket.getPayload();
+  } catch {
+    throw new AppError(
+      "Google authentication could not be verified",
+      401,
+    );
   }
 
-  const payload = ticket.getPayload();
-  if (!payload) {
-    throw new AppError("Invalid Google token payload", 400);
+  const googleSub = String(payload?.sub || "").trim();
+
+  const email = String(payload?.email || "")
+    .trim()
+    .toLowerCase();
+
+  const name = String(payload?.name || "").trim();
+  const pic = String(payload?.picture || "").trim();
+
+  if (!googleSub || !email) {
+    throw new AppError(
+      "Google account information is incomplete",
+      401,
+    );
   }
 
-  const sub = payload.sub;
-  const email = String(payload.email || "").trim().toLowerCase();
-  const name = String(payload.name || "").trim();
-  const pic = String(payload.picture || "").trim();
-  const isEmailVerified = payload.email_verified;
-
-  if (!email) {
-    throw new AppError("Email is required from Google profile", 400);
+  if (payload.email_verified !== true) {
+    throw new AppError(
+      "Google email address is not verified",
+      401,
+    );
   }
 
-  if (!isEmailVerified) {
-    throw new AppError("Google email is not verified", 400);
-  }
+  let user = await User.findOne({
+    $or: [
+      {
+        googleSub,
+      },
+      {
+        email,
+      },
+    ],
+  });
 
-  let user = await User.findOne({ email });
-
-  if (user) {
-    if (user.authProvider === "local" && !user.googleSub) {
-      throw new AppError(
-        "An account with this email is already registered using a password. Please log in using password.",
-        409
-      );
-    }
-
-    if (user.googleSub && user.googleSub !== sub) {
-      throw new AppError("Google identity mismatch. Please try again.", 403);
-    }
-
-    if (!user.googleSub) {
-      user.googleSub = sub;
-      user.authProvider = "google";
-      await user.save();
-    }
-  } else {
-    const randomPassword = crypto.randomBytes(32).toString("hex");
+  if (!user) {
     user = await User.create({
       name: name || email.split("@")[0],
       email,
-      password: randomPassword,
-      pic: pic || "",
+      googleSub,
       authProvider: "google",
-      googleSub: sub,
+      password: crypto.randomBytes(32).toString("hex"),
+      pic,
     });
+  } else if (!user.googleSub) {
+    user.googleSub = googleSub;
+
+    if (!user.authProvider) {
+      user.authProvider = "google";
+    }
+
+    if (!user.pic && pic) {
+      user.pic = pic;
+    }
+
+    await user.save();
+  } else if (user.googleSub !== googleSub) {
+    throw new AppError(
+      "This email is already associated with another identity",
+      409,
+    );
   }
 
   res.status(200).json({
@@ -189,7 +208,6 @@ const googleLogin = asyncHandler(async function googleLogin(req, res) {
     ...createAuthPayload(user),
   });
 });
-
 module.exports = {
   register,
   login,

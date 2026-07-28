@@ -58,7 +58,7 @@
   --color-outline-variant: #c7c4d8;
 
   /* Typography */
-  --font-family-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family-sans: Inter, Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   /* Layout Dimensions */
   --nav-rail-width: 72px;

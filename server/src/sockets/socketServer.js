@@ -30,7 +30,7 @@ function initializeSocketServer(httpServer) {
 
       methods: ["GET", "POST"],
 
-      credentials: false,
+      credentials: true,
     },
 
     allowRequest(request, callback) {

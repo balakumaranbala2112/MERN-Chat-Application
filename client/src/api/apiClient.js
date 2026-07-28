@@ -6,7 +6,10 @@ export const AUTH_TOKEN_KEY = "talkative_access_token";
 
 const apiClient = axios.create({
   baseURL: env.apiUrl,
-  timeout: 10000,
+  timeout: 30000,
+  headers: {
+    Accept: "application/json",
+  },
 });
 
 apiClient.interceptors.request.use(
@@ -23,6 +26,19 @@ apiClient.interceptors.request.use(
   function handleRequestError(error) {
     return Promise.reject(error);
   },
+);
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (
+      error.code === "ECONNABORTED" ||
+      (error.message && error.message.toLowerCase().includes("timeout"))
+    ) {
+      error.message = "The server took too long to respond. Please try again.";
+    }
+    return Promise.reject(error);
+  }
 );
 
 export default apiClient;

@@ -76,13 +76,19 @@ const authLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Talkative backend is running",
+    healthCheck: "/api/health",
+  });
+});
+
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
     message: "Talkative API is running",
-    environment: env.nodeEnv,
-    database: "MongoDB connection established before server startup",
-    transport: "REST",
+    environment: process.env.NODE_ENV || "development",
     timestamp: new Date().toISOString(),
   });
 });

@@ -33,6 +33,7 @@ export default function AuthPage({
     }
 
     let isSubscribed = true;
+    let scriptElement = null;
 
     const initializeGoogle = () => {
       if (window.google && isSubscribed) {
@@ -40,11 +41,19 @@ export default function AuthPage({
           client_id: env.googleClientId,
           callback: async (response) => {
             if (!isSubscribed) return;
+
+            const credential = String(response?.credential || "").trim();
+            if (!credential) {
+              setError("Google did not return a valid authentication credential.");
+              return;
+            }
+
             setError(null);
             setIsSubmitting(true);
             try {
-              await loginWithGoogle(response.credential);
+              await loginWithGoogle(credential);
             } catch (err) {
+              if (!isSubscribed) return;
               const message =
                 err.response?.data?.message ||
                 err.message ||
@@ -87,10 +96,14 @@ export default function AuthPage({
       script.defer = true;
       script.onload = initializeGoogle;
       document.body.appendChild(script);
+      scriptElement = script;
     }
 
     return () => {
       isSubscribed = false;
+      if (scriptElement && scriptElement.parentNode) {
+        scriptElement.parentNode.removeChild(scriptElement);
+      }
     };
   }, [loginWithGoogle]);
 

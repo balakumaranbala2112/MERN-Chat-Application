@@ -2,30 +2,36 @@ const dotenv = require("dotenv");
 
 dotenv.config();
 
-function requireEnvironmentVariable(key) {
-  const value = process.env[key]?.trim();
+const isProduction = (process.env.NODE_ENV || "").trim().toLowerCase() === "production";
 
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${key}`);
+function requireEnvironmentVariable(key, developmentFallback = "") {
+  const value = (process.env[key] || "").trim();
+
+  if (isProduction) {
+    if (!value) {
+      throw new Error(`Missing required production environment variable: ${key}`);
+    }
+
+    const placeholders = [
+      "YOUR_SECRET",
+      "YOUR_GOOGLE_CLIENT_ID_PLACEHOLDER",
+      "YOUR_CLOUDINARY_NAME",
+      "YOUR_CLOUDINARY_API_KEY",
+      "YOUR_CLOUDINARY_API_SECRET",
+      "change-me",
+      "placeholder",
+      "localhost",
+    ];
+
+    if (placeholders.some((p) => value.toLowerCase().includes(p.toLowerCase()))) {
+      throw new Error(
+        `Production environment variable ${key} contains an insecure placeholder or development value: "${value}"`
+      );
+    }
+    return value;
   }
 
-  const placeholders = [
-    "YOUR_SECRET",
-    "YOUR_GOOGLE_CLIENT_ID_PLACEHOLDER",
-    "change-me",
-    "localhost",
-  ];
-
-  if (
-    (process.env.NODE_ENV || "").trim().toLowerCase() === "production" &&
-    placeholders.some((p) => value.includes(p))
-  ) {
-    throw new Error(
-      `Required environment variable ${key} contains an insecure placeholder or development value: "${value}"`
-    );
-  }
-
-  return value;
+  return value || developmentFallback;
 }
 
 function parsePort(value) {
@@ -58,23 +64,23 @@ const env = Object.freeze({
 
   port: parsePort(process.env.PORT),
 
-  mongoUri: requireEnvironmentVariable("MONGO_URI"),
+  mongoUri: requireEnvironmentVariable("MONGO_URI", "mongodb://127.0.0.1:27017/talkative"),
 
-  jwtSecret: requireEnvironmentVariable("JWT_SECRET"),
+  jwtSecret: requireEnvironmentVariable("JWT_SECRET", "dev-secret-change-me-in-production-1234567890"),
 
   jwtExpiresIn: process.env.JWT_EXPIRES_IN?.trim() || "7d",
 
-  clientOrigins: parseOrigins(requireEnvironmentVariable("CLIENT_URL")),
+  clientOrigins: parseOrigins(requireEnvironmentVariable("CLIENT_URL", "http://localhost:5173")),
 
   jsonBodyLimit: process.env.JSON_BODY_LIMIT?.trim() || "100kb",
 
-  cloudinaryCloudName: requireEnvironmentVariable("CLOUDINARY_CLOUD_NAME"),
+  cloudinaryCloudName: requireEnvironmentVariable("CLOUDINARY_CLOUD_NAME", "dev-cloudinary-name"),
 
-  cloudinaryApiKey: requireEnvironmentVariable("CLOUDINARY_API_KEY"),
+  cloudinaryApiKey: requireEnvironmentVariable("CLOUDINARY_API_KEY", "dev-cloudinary-api-key"),
 
-  cloudinaryApiSecret: requireEnvironmentVariable("CLOUDINARY_API_SECRET"),
+  cloudinaryApiSecret: requireEnvironmentVariable("CLOUDINARY_API_SECRET", "dev-cloudinary-api-secret"),
 
-  googleClientId: requireEnvironmentVariable("GOOGLE_CLIENT_ID"),
+  googleClientId: requireEnvironmentVariable("GOOGLE_CLIENT_ID", "dev-google-client-id"),
 });
 
 module.exports = env;
