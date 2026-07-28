@@ -4,6 +4,26 @@ dotenv.config();
 
 const isProduction = (process.env.NODE_ENV || "").trim().toLowerCase() === "production";
 
+function normalizeOriginValue(value) {
+  return String(value || "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .replace(/\/+$/, "");
+}
+
+function parseOrigins(value) {
+  const origins = String(value || "")
+    .split(",")
+    .map(normalizeOriginValue)
+    .filter(Boolean);
+
+  if (origins.length === 0) {
+    throw new Error("CLIENT_URL must contain at least one valid frontend origin");
+  }
+
+  return [...new Set(origins)];
+}
+
 function requireEnvironmentVariable(key, developmentFallback = "") {
   const value = (process.env[key] || "").trim();
 
@@ -42,21 +62,6 @@ function parsePort(value) {
   }
 
   return port;
-}
-
-function parseOrigins(value) {
-  const origins = value
-    .split(",")
-    .map((origin) => {
-      return origin.trim().replace(/\/+$/, "");
-    })
-    .filter(Boolean);
-
-  if (origins.length === 0) {
-    throw new Error("CLIENT_URL must contain at least one valid origin");
-  }
-
-  return origins;
 }
 
 function requireMongoUri() {

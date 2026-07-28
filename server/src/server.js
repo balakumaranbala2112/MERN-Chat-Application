@@ -56,6 +56,8 @@ async function startServer() {
   try {
     await connectDB();
 
+    console.log("Allowed frontend origins:", env.clientOrigins);
+
     httpServer.listen(env.port, "0.0.0.0", () => {
       console.log(`Talkative server listening on port ${env.port}`);
     });

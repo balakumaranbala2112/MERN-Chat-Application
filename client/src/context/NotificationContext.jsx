@@ -345,7 +345,11 @@ export function NotificationProvider({ children }) {
     const audioContext = audioContextRef.current;
 
     if (audioContext.state === "suspended") {
-      await audioContext.resume();
+      try {
+        await audioContext.resume();
+      } catch {
+        // Suppress browser autoplay policy warning until user gesture
+      }
     }
 
     const ready = audioContext.state === "running";

@@ -1,7 +1,10 @@
 const env = require("./env");
 
-function normalizeOrigin(origin) {
-  return String(origin || "").trim().replace(/\/+$/, "");
+function normalizeOrigin(value) {
+  return String(value || "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .replace(/\/+$/, "");
 }
 
 function isAllowedOrigin(origin) {
@@ -9,7 +12,10 @@ function isAllowedOrigin(origin) {
     return true;
   }
 
-  return env.clientOrigins.includes(normalizeOrigin(origin));
+  const normalized = normalizeOrigin(origin);
+  const allowedSet = new Set(env.clientOrigins.map(normalizeOrigin));
+
+  return allowedSet.has(normalized);
 }
 
 const corsOptions = {
@@ -18,8 +24,14 @@ const corsOptions = {
       return callback(null, true);
     }
 
-    const error = new Error(`CORS blocked origin: ${origin}`);
+    console.warn("CORS origin rejected", {
+      receivedOrigin: normalizeOrigin(origin),
+      allowedOrigins: env.clientOrigins.map(normalizeOrigin),
+    });
+
+    const error = new Error("Origin is not allowed by CORS");
     error.statusCode = 403;
+    error.code = "CORS_ORIGIN_DENIED";
 
     return callback(error);
   },
@@ -34,12 +46,21 @@ const corsOptions = {
     "X-Requested-With",
   ],
 
-  credentials: true,
+  exposedHeaders: [
+    "RateLimit-Limit",
+    "RateLimit-Remaining",
+    "RateLimit-Reset",
+  ],
+
+  credentials: false,
 
   optionsSuccessStatus: 204,
+
+  maxAge: 86400,
 };
 
 module.exports = {
   corsOptions,
   isAllowedOrigin,
+  normalizeOrigin,
 };

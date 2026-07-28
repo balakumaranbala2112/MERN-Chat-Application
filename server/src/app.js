@@ -20,10 +20,11 @@ const app = express();
 
 app.disable("x-powered-by");
 
-// 1. CORS
+// 1. CORS Middleware (Must run before all other middleware & routes)
 app.use(cors(corsOptions));
+app.options("/{*splat}", cors(corsOptions));
 
-// 2. Helmet with cross-origin resource policy for Cloudinary / asset sharing
+// 2. Helmet Security Headers
 app.use(
   helmet({
     crossOriginResourcePolicy: {
@@ -32,7 +33,7 @@ app.use(
   }),
 );
 
-// 3. Body parsers
+// 3. Body Parsers
 app.use(
   express.json({
     limit: env.jsonBodyLimit || "100kb",
@@ -46,7 +47,7 @@ app.use(
   }),
 );
 
-// 4. Rate limiters
+// 4. Rate Limiters
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 300,
@@ -80,8 +81,8 @@ app.get("/", (req, res) => {
   });
 });
 
-// Health Check Route — verifies real database state for Render
-app.get("/api/health", async (req, res) => {
+// Health Check Route
+app.get("/api/health", (req, res) => {
   const databaseConnected = mongoose.connection.readyState === 1;
 
   return res.status(databaseConnected ? 200 : 503).json({
@@ -96,17 +97,17 @@ app.get("/api/health", async (req, res) => {
   });
 });
 
-// 5. Rate limiter for all /api routes
+// 5. Rate Limiter for API Routes
 app.use("/api", apiLimiter);
 
-// 6. API routes
+// 6. Application Routes
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/chats", chatRoutes);
 app.use("/api/messages", messageRoutes);
 
+// 7. Not Found & Error Handling (Must be last)
 app.use(notFound);
-
 app.use(errorHandler);
 
 module.exports = app;
