@@ -1,0 +1,348 @@
+/**
+ * Mobile Bottom Navigation Stylesheet
+ * Path: src/components/MobileBottomNavigation.css
+ *
+ * Premium fixed mobile navigation using the Talkative purple palette.
+ * Hidden on tablet and desktop at 768px and above.
+ */
+
+.mobile-bottom-nav {
+  --mbn-brand-50: #f5f3ff;
+  --mbn-brand-100: #ede9fe;
+  --mbn-brand-200: #ddd6fe;
+  --mbn-brand-300: #c4b5fd;
+  --mbn-brand-400: #a78bfa;
+  --mbn-brand-500: #7c5cff;
+  --mbn-brand-600: #5b42e8;
+  --mbn-brand-700: #4430c9;
+  --mbn-brand-800: #35259f;
+  --mbn-brand-900: #281c78;
+
+  --mbn-text-primary: #171923;
+  --mbn-text-secondary: #596174;
+  --mbn-text-muted: #7b8497;
+
+  --mbn-surface: #ffffff;
+  --mbn-border: #e5e8f0;
+  --mbn-danger: #e5484d;
+
+  width: 100%;
+  height:
+    calc(var(--mobile-bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  inset: auto 0 0;
+  z-index: var(--z-mobile-nav, 100);
+  isolation: isolate;
+  overflow: visible;
+  padding:
+    5px 8px max(5px, env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, 0.91);
+  border-top: 1px solid rgba(221, 214, 254, 0.92);
+  box-shadow:
+    0 -14px 35px rgba(43, 35, 110, 0.09),
+    0 -3px 12px rgba(20, 24, 40, 0.04);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    Oxygen,
+    Ubuntu,
+    Cantarell,
+    sans-serif;
+}
+
+.mobile-bottom-nav *,
+.mobile-bottom-nav *::before,
+.mobile-bottom-nav *::after {
+  box-sizing: border-box;
+}
+
+.mobile-bottom-nav__background {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mobile-bottom-nav__background::before {
+  content: "";
+  width: 150px;
+  height: 95px;
+  position: absolute;
+  top: -64px;
+  left: 50%;
+  border-radius: 9999px;
+  background: rgba(124, 92, 255, 0.1);
+  filter: blur(12px);
+  transform: translateX(-50%);
+}
+
+.mobile-bottom-nav__inner {
+  width: min(100%, 560px);
+  height: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 3px;
+}
+
+/* Navigation item */
+
+.mobile-nav-item {
+  min-width: 0;
+  min-height: 50px;
+  padding: 4px 5px 3px;
+  position: relative;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--mbn-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 15px;
+  cursor: pointer;
+  text-decoration: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 150ms ease,
+    color 150ms ease;
+}
+
+.mobile-nav-active-surface {
+  position: absolute;
+  inset: 1px 4px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 50% 0%,
+      rgba(255, 255, 255, 0.95),
+      transparent 36%),
+    linear-gradient(145deg,
+      var(--mbn-brand-50),
+      var(--mbn-brand-100));
+  border: 1px solid var(--mbn-brand-200);
+  border-radius: 14px;
+  box-shadow:
+    0 8px 18px rgba(43, 35, 110, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transform: scale(0.92);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.mobile-nav-item:hover,
+.mobile-nav-item.active {
+  color: var(--mbn-brand-700);
+}
+
+.mobile-nav-item.active .mobile-nav-active-surface {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.mobile-nav-item:active {
+  transform: scale(0.96);
+}
+
+/* Icon */
+
+.mobile-nav-icon-wrap {
+  width: 31px;
+  height: 27px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.mobile-nav-icon-wrap .material-symbols-outlined {
+  color: currentColor;
+  font-size: 22px;
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 430,
+    "GRAD" 0,
+    "opsz" 24;
+  transition:
+    transform 150ms ease,
+    font-variation-settings 150ms ease;
+}
+
+.mobile-nav-item.active .mobile-nav-icon-wrap .material-symbols-outlined {
+  font-variation-settings:
+    "FILL" 1,
+    "wght" 600,
+    "GRAD" 0,
+    "opsz" 24;
+  transform: translateY(-1px);
+}
+
+/* Label */
+
+.mobile-nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  color: currentColor;
+  font-size: 11px;
+  font-weight: 680;
+  line-height: 1.1;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: font-weight 150ms ease;
+}
+
+.mobile-nav-item.active .mobile-nav-label {
+  font-weight: 820;
+}
+
+/* Active indicator */
+
+.mobile-nav-active-dot {
+  display: none !important;
+}
+
+/* Unread badge */
+
+.mobile-nav-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background:
+    linear-gradient(145deg,
+      #f05d63,
+      var(--mbn-danger));
+  border: 2px solid var(--mbn-surface);
+  border-radius: 9999px;
+  box-shadow:
+    0 5px 12px rgba(229, 72, 77, 0.3),
+    0 0 0 2px rgba(229, 72, 77, 0.07);
+  font-size: 11px;
+  font-weight: 850;
+  line-height: 1;
+}
+
+.mobile-nav-item.active .mobile-nav-badge {
+  border-color: var(--mbn-brand-50);
+}
+
+/* Focus */
+
+.mobile-nav-item:focus-visible {
+  outline: 3px solid rgba(124, 92, 255, 0.24);
+  outline-offset: 1px;
+}
+
+/* Hide on desktop/tablet */
+
+@media (min-width: 768px) {
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+}
+
+/* Standard mobile widths */
+
+@media (max-width: 480px) {
+  .mobile-bottom-nav {
+    padding-inline: 6px;
+  }
+
+  .mobile-bottom-nav__inner {
+    gap: 1px;
+  }
+
+  .mobile-nav-item {
+    padding-inline: 3px;
+  }
+
+  .mobile-nav-active-surface {
+    inset-inline: 2px;
+  }
+}
+
+/* Narrow phones */
+
+@media (max-width: 360px) {
+  .mobile-bottom-nav {
+    padding-inline: 3px;
+  }
+
+  .mobile-nav-icon-wrap .material-symbols-outlined {
+    font-size: 21px;
+  }
+
+  .mobile-nav-label {
+    font-size: 7px;
+  }
+
+  .mobile-nav-active-surface {
+    inset-inline: 1px;
+  }
+}
+
+/* Landscape phones with limited height */
+
+@media (max-width: 767px) and (max-height: 480px) {
+  .mobile-bottom-nav {
+    --mobile-bottom-nav-height: 56px;
+
+    padding-top: 3px;
+    padding-bottom:
+      max(3px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-nav-item {
+    min-height: 44px;
+    gap: 1px;
+  }
+
+  .mobile-nav-icon-wrap {
+    height: 24px;
+  }
+
+  .mobile-nav-icon-wrap .material-symbols-outlined {
+    font-size: 20px;
+  }
+
+  .mobile-nav-label {
+    font-size: 7px;
+  }
+
+  .mobile-nav-active-dot {
+    display: none;
+  }
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .mobile-bottom-nav *,
+  .mobile-bottom-nav *::before,
+  .mobile-bottom-nav *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

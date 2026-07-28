@@ -170,15 +170,20 @@ async function accessDirectChat({ currentUserId, targetUserId }) {
     throw new AppError("Target user was not found", 404);
   }
 
+  const directChatKey = [String(currentUserId), String(targetUserId)].sort().join(":");
+
   const existingChat = await populateChatQuery(
     Chat.findOne({
-      isGroupChat: false,
-
-      users: {
-        $all: [currentUserId, targetUserId],
-
-        $size: 2,
-      },
+      $or: [
+        { directChatKey },
+        {
+          isGroupChat: false,
+          users: {
+            $all: [currentUserId, targetUserId],
+            $size: 2,
+          },
+        },
+      ],
     }),
   ).lean();
 
@@ -189,24 +194,40 @@ async function accessDirectChat({ currentUserId, targetUserId }) {
     };
   }
 
-  const createdChat = await Chat.create({
-    chatName: "",
-    isGroupChat: false,
-    users: [currentUserId, targetUserId],
-    groupAdmin: null,
-    latestMessage: null,
-  });
+  try {
+    const createdChat = await Chat.create({
+      chatName: "",
+      isGroupChat: false,
+      directChatKey,
+      users: [currentUserId, targetUserId],
+      groupAdmin: null,
+      latestMessage: null,
+    });
 
-  const populatedChat = await getPopulatedChatById(createdChat._id);
+    const populatedChat = await getPopulatedChatById(createdChat._id);
 
-  if (!populatedChat) {
-    throw new AppError("Chat was created but could not be loaded", 500);
+    if (!populatedChat) {
+      throw new AppError("Chat was created but could not be loaded", 500);
+    }
+
+    return {
+      chat: populatedChat,
+      created: true,
+    };
+  } catch (error) {
+    if (error.code === 11000) {
+      const fallbackChat = await populateChatQuery(
+        Chat.findOne({ directChatKey })
+      ).lean();
+      if (fallbackChat) {
+        return {
+          chat: fallbackChat,
+          created: false,
+        };
+      }
+    }
+    throw error;
   }
-
-  return {
-    chat: populatedChat,
-    created: true,
-  };
 }
 
 async function createGroupChat({ currentUserId, chatName, userIds }) {

@@ -14,6 +14,13 @@ const chatSchema = new mongoose.Schema(
       default: false,
     },
 
+    directChatKey: {
+      type: String,
+      default: null,
+      sparse: true,
+      unique: true,
+    },
+
     users: [
       {
         type: mongoose.Schema.Types.ObjectId,

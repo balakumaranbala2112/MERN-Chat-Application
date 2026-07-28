@@ -35,12 +35,40 @@ function MessageList({
         </button>
       )}
 
-      {isLoading && <p className="message-placeholder">Loading messages...</p>}
+      {isLoading && (
+        <div
+          className="message-list-loading"
+          role="status"
+          aria-label="Loading messages"
+        >
+          <div className="message-skeleton message-skeleton--incoming">
+            <span className="message-skeleton__avatar" />
+            <div className="message-skeleton__bubble">
+              <span style={{ width: "65%" }} />
+              <span style={{ width: "85%" }} />
+            </div>
+          </div>
+
+          <div className="message-skeleton message-skeleton--outgoing">
+            <div className="message-skeleton__bubble">
+              <span style={{ width: "70%" }} />
+            </div>
+          </div>
+
+          <div className="message-skeleton message-skeleton--incoming">
+            <span className="message-skeleton__avatar" />
+            <div className="message-skeleton__bubble">
+              <span style={{ width: "55%" }} />
+            </div>
+          </div>
+        </div>
+      )}
 
       {!isLoading && messages.length === 0 && (
-        <p className="message-placeholder">
-          No messages yet. Start the conversation.
-        </p>
+        <div className="message-placeholder">
+          <span className="material-symbols-outlined">forum</span>
+          <p>No messages yet. Start the conversation.</p>
+        </div>
       )}
 
       {messages.map((message) => {

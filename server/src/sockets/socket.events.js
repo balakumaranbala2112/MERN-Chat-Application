@@ -15,6 +15,12 @@ const SOCKET_EVENTS = Object.freeze({
 
   CHAT_LEAVE: "chat:leave",
 
+  CHAT_CREATED: "chat:created",
+
+  CHAT_UPDATED: "chat:updated",
+
+  CHAT_REMOVED: "chat:removed",
+
   MESSAGE_SEND: "message:send",
 
   MESSAGE_NEW: "message:new",

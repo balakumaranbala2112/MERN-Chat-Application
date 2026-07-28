@@ -147,6 +147,7 @@ export function NotificationProvider({ children }) {
   const toastTimerRef = useRef(null);
 
   const [unreadByChat, setUnreadByChat] = useState({});
+  const [notifications, setNotifications] = useState([]);
   const [toast, setToast] = useState(null);
   const [requestedChatId, setRequestedChatId] = useState("");
   const [soundEnabled, setSoundEnabled] = useState(() => {
@@ -586,6 +587,20 @@ export function NotificationProvider({ children }) {
 
       incrementUnread(message);
 
+      setNotifications((prev) => [
+        {
+          id: createMessageKey(message),
+          messageId: message._id,
+          chatId,
+          senderId,
+          senderName: message.sender?.name || "Teammate",
+          content: String(message.content || ""),
+          createdAt: message.createdAt || new Date().toISOString(),
+          read: false,
+        },
+        ...prev,
+      ].slice(0, 50));
+
       showToast(message);
 
       playSound();
@@ -623,6 +638,7 @@ export function NotificationProvider({ children }) {
 
   const value = useMemo(
     () => ({
+      notifications,
       unreadByChat,
       totalUnread,
 
@@ -650,6 +666,7 @@ export function NotificationProvider({ children }) {
       requestDesktopPermission,
     }),
     [
+      notifications,
       unreadByChat,
       totalUnread,
       getUnreadCount,

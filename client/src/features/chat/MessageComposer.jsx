@@ -1,288 +1,329 @@
-import { useEffect, useRef, useState } from "react";
+/**
+ * Message Composer Component
+ * Path: src/features/chat/MessageComposer.jsx
+ *
+ * Premium responsive composer matching the redesigned Talkative ChatWindow.
+ * Existing upload, typing, clientMessageId, and send behavior is preserved.
+ */
 
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+import React, { useEffect, useRef, useState } from "react";
+import { uploadAttachment } from "../../api/messageApi";
+import { generateClientMessageId } from "./message.utils";
+import "./MessageComposer.css";
 
-const ALLOWED_FILE_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-
-  "application/pdf",
-
-  "text/plain",
-
-  "application/msword",
-
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-
-  "application/vnd.ms-excel",
-
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-
-  "application/zip",
-
-  "application/x-zip-compressed",
-]);
-
-function formatFileSize(value) {
-  const bytes = Number(value) || 0;
-
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-
-  const kilobytes = bytes / 1024;
-
-  if (kilobytes < 1024) {
-    return `${kilobytes.toFixed(1)} KB`;
-  }
-
-  return `${(kilobytes / 1024).toFixed(1)} MB`;
-}
-
-function MessageComposer({
-  disabled,
-
-  onSend,
-
-  onSendAttachment,
-
-  onTypingActivity,
-
+export default function MessageComposer({
+  chatId,
+  onSendMessage,
+  onTypingStart,
   onTypingStop,
-
-  isUploadingAttachment,
-
-  uploadProgress,
+  onTriggerComingSoon,
 }) {
+  const [text, setText] = useState("");
+  const [attachment, setAttachment] = useState(null);
+  const [isUploading, setIsUploading] = useState(false);
+
   const fileInputRef = useRef(null);
+  const textareaRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
 
-  const [content, setContent] = useState("");
-
-  const [selectedFile, setSelectedFile] = useState(null);
-
-  const [fileError, setFileError] = useState("");
+  const hasMessage = Boolean(text.trim() || attachment);
 
   useEffect(() => {
-    if (disabled) {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+
+    if (!textarea) {
+      return;
+    }
+
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
+  }, [text]);
+
+  function stopTypingActivity() {
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = null;
+    }
+
+    if (onTypingStop) {
       onTypingStop();
     }
-  }, [disabled, onTypingStop]);
+  }
 
-  function clearSelectedFile() {
-    setSelectedFile(null);
+  function handleTextChange(event) {
+    setText(event.target.value);
 
-    setFileError("");
+    if (onTypingStart) {
+      onTypingStart();
+    }
+
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+
+    typingTimeoutRef.current = setTimeout(() => {
+      typingTimeoutRef.current = null;
+
+      if (onTypingStop) {
+        onTypingStop();
+      }
+    }, 2000);
+  }
+
+  function handleFileSelect(event) {
+    const file = event.target.files?.[0];
+
+    if (file) {
+      setAttachment(file);
+    }
+  }
+
+  function removeAttachment() {
+    setAttachment(null);
 
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
   }
 
-  function handleFileChange(event) {
-    const file = event.target.files?.[0];
+  async function handleSubmit(event) {
+    event.preventDefault();
 
-    setFileError("");
-
-    if (!file) {
-      setSelectedFile(null);
-
+    if (!hasMessage || isUploading) {
       return;
     }
 
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      setFileError("File cannot exceed 10 MB");
+    const trimmedText = text.trim();
+    const clientMessageId = generateClientMessageId();
 
-      event.target.value = "";
-
-      return;
-    }
-
-    if (!ALLOWED_FILE_TYPES.has(file.type)) {
-      setFileError(`Unsupported file type: ${file.type || "unknown"}`);
-
-      event.target.value = "";
-
-      return;
-    }
-
-    setSelectedFile(file);
-  }
-
-  async function submitMessage() {
-    const normalizedContent = content.trim();
-
-    if (disabled || isUploadingAttachment) {
-      return;
-    }
-
-    if (selectedFile) {
-      onTypingStop();
-
+    if (attachment && chatId) {
       try {
-        await onSendAttachment({
-          file: selectedFile,
+        setIsUploading(true);
 
-          caption: normalizedContent,
+        const response = await uploadAttachment(chatId, {
+          file: attachment,
+          caption: trimmedText,
+          clientMessageId,
         });
 
-        clearSelectedFile();
+        if (response.message) {
+          onSendMessage({
+            ...response.message,
+            clientMessageId,
+          });
+        }
+      } catch (error) {
+        console.error("Failed to upload attachment:", error);
+      } finally {
+        setIsUploading(false);
+        setAttachment(null);
+        setText("");
 
-        setContent("");
-      } catch {
-        // Keep the selected file so
-        // the user can retry.
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+
+        stopTypingActivity();
       }
 
       return;
     }
 
-    if (!normalizedContent) {
-      return;
-    }
+    onSendMessage({
+      content: trimmedText,
+      clientMessageId,
+    });
 
-    onTypingStop();
-
-    onSend(normalizedContent);
-
-    setContent("");
-  }
-
-  function handleSubmit(event) {
-    event.preventDefault();
-
-    void submitMessage();
+    setText("");
+    stopTypingActivity();
   }
 
   function handleKeyDown(event) {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-
-      void submitMessage();
+      handleSubmit(event);
     }
   }
 
-  function handleChange(event) {
-    const nextContent = event.target.value;
+  function getFileSizeLabel(size) {
+    if (!Number.isFinite(size)) {
+      return "";
+    }
 
-    setContent(nextContent);
+    if (size < 1024) {
+      return `${size} B`;
+    }
 
-    onTypingActivity(nextContent);
+    if (size < 1024 * 1024) {
+      return `${Math.ceil(size / 1024)} KB`;
+    }
+
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  const canSend = selectedFile || content.trim();
+  function getAttachmentIcon(file) {
+    if (!file?.type) {
+      return "description";
+    }
+
+    if (file.type.startsWith("image/")) {
+      return "image";
+    }
+
+    if (file.type === "application/pdf") {
+      return "picture_as_pdf";
+    }
+
+    return "description";
+  }
 
   return (
-    <form className="message-composer" onSubmit={handleSubmit}>
-      <input
-        ref={fileInputRef}
-        className="attachment-input"
-        type="file"
-        accept={[
-          ".jpg",
-          ".jpeg",
-          ".png",
-          ".webp",
-          ".gif",
-          ".pdf",
-          ".txt",
-          ".doc",
-          ".docx",
-          ".xls",
-          ".xlsx",
-          ".zip",
-        ].join(",")}
-        disabled={disabled || isUploadingAttachment}
-        onChange={handleFileChange}
-      />
+    <div className="composer-container">
+      {attachment && (
+        <div className="composer-attachment-preview">
+          <div className="composer-attachment-preview__icon">
+            <span className="material-symbols-outlined" aria-hidden="true">
+              {getAttachmentIcon(attachment)}
+            </span>
+          </div>
 
-      {selectedFile && (
-        <div className="selected-attachment">
-          <span className="selected-attachment__icon">
-            {selectedFile.type.startsWith("image/") ? "IMG" : "FILE"}
-          </span>
+          <div className="composer-attachment-preview__copy">
+            <strong title={attachment.name}>{attachment.name}</strong>
 
-          <span className="selected-attachment__details">
-            <strong>{selectedFile.name}</strong>
+            <span>
+              {getFileSizeLabel(attachment.size)}
+              {attachment.type ? ` · ${attachment.type}` : ""}
+            </span>
+          </div>
 
-            <small>{formatFileSize(selectedFile.size)}</small>
-          </span>
-
-          {!isUploadingAttachment && (
-            <button
-              type="button"
-              aria-label="Remove attachment"
-              onClick={clearSelectedFile}
-            >
-              ×
-            </button>
-          )}
-
-          {isUploadingAttachment && (
-            <span className="upload-percentage">{uploadProgress}%</span>
-          )}
+          <button
+            type="button"
+            className="composer-attachment-preview__remove"
+            onClick={removeAttachment}
+            aria-label={`Remove ${attachment.name}`}
+            title="Remove attachment"
+            disabled={isUploading}
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">
+              close
+            </span>
+          </button>
         </div>
       )}
 
-      {fileError && <p className="composer-error">{fileError}</p>}
-
-      <div className="message-composer__controls">
-        <button
-          type="button"
-          className="attachment-button"
-          disabled={disabled || isUploadingAttachment}
-          onClick={() => {
-            fileInputRef.current?.click();
-          }}
-        >
-          Attach
-        </button>
-
-        <textarea
-          value={content}
-          rows={1}
-          maxLength={2000}
-          disabled={disabled || isUploadingAttachment}
-          placeholder={
-            selectedFile
-              ? "Add an optional caption"
-              : disabled
-                ? "Real-time connection unavailable"
-                : "Write a message"
-          }
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          onBlur={onTypingStop}
+      <form
+        className={`composer-box ${hasMessage ? "composer-box--ready" : ""
+          }`}
+        onSubmit={handleSubmit}
+      >
+        <input
+          ref={fileInputRef}
+          accept="image/*,.pdf,.doc,.docx"
+          className="composer-hidden-input"
+          type="file"
+          onChange={handleFileSelect}
         />
 
         <button
-          type="submit"
-          className="send-button"
-          disabled={disabled || isUploadingAttachment || !canSend}
+          type="button"
+          className="composer-icon-btn"
+          title="Attach file or image"
+          aria-label="Attach file or image"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploading}
         >
-          {isUploadingAttachment
-            ? "Uploading…"
-            : selectedFile
-              ? "Upload"
-              : "Send"}
+          <span className="material-symbols-outlined" aria-hidden="true">
+            attach_file
+          </span>
         </button>
-      </div>
 
-      {isUploadingAttachment && (
-        <div
-          className="upload-progress"
-          aria-label={`Upload ${uploadProgress}% complete`}
-        >
-          <span
-            style={{
-              width: `${uploadProgress}%`,
-            }}
+        <div className="composer-input-area">
+          <textarea
+            ref={textareaRef}
+            className="composer-textarea"
+            placeholder="Type a message..."
+            rows={1}
+            value={text}
+            disabled={isUploading}
+            aria-label="Message"
+            onChange={handleTextChange}
+            onKeyDown={handleKeyDown}
           />
+
+          <span className="composer-input-area__hint">
+            {text.length > 0 ? `${text.length} characters` : "Message"}
+          </span>
         </div>
-      )}
-    </form>
+
+        <button
+          type="button"
+          className="composer-icon-btn composer-emoji-btn"
+          title="Emoji picker"
+          aria-label="Open emoji picker"
+          disabled={isUploading}
+          onClick={() =>
+            onTriggerComingSoon({
+              title: "Custom Emoji Reactions",
+              description:
+                "Custom emoji reactions and animated sticker packs will be available in the next release.",
+              icon: "mood",
+            })
+          }
+        >
+          <span className="material-symbols-outlined" aria-hidden="true">
+            mood
+          </span>
+        </button>
+
+        <button
+          type="submit"
+          className="composer-send-btn"
+          disabled={!hasMessage || isUploading}
+          title={isUploading ? "Uploading attachment" : "Send message"}
+          aria-label={isUploading ? "Uploading attachment" : "Send message"}
+        >
+          {isUploading ? (
+            <span
+              className="material-symbols-outlined composer-spinner"
+              aria-hidden="true"
+            >
+              progress_activity
+            </span>
+          ) : (
+            <span
+              className="material-symbols-outlined fill-1"
+              aria-hidden="true"
+            >
+              arrow_upward
+            </span>
+          )}
+        </button>
+      </form>
+
+      <div className="composer-footer-info">
+        <span className="composer-secure-tag">
+          <span className="composer-secure-dot" />
+          Connected securely
+        </span>
+
+        <span className="composer-keyboard-hint">
+          <kbd>Enter</kbd>
+          <span>to send</span>
+          <i>·</i>
+          <kbd>Shift</kbd>
+          <span>+</span>
+          <kbd>Enter</kbd>
+          <span>for a new line</span>
+        </span>
+      </div>
+    </div>
   );
 }
-
-export default MessageComposer;

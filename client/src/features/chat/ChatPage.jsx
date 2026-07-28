@@ -1,469 +1,515 @@
-import { useCallback, useEffect, useState } from "react";
+/**
+ * Authenticated Chat Workspace Page Component
+ * Path: src/features/chat/ChatPage.jsx
+ * Description: Primary messenger workspace connecting Google Stitch components
+ * to real backend REST APIs, Socket.io events, mobile bottom navigation shell,
+ * React Router routes (/chats, /chats/:chatId, /notifications, /profile),
+ * optimistic messaging, and fallback REST API delivery.
+ */
 
+import React, { useCallback, useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { accessDirectChat, getMyChats } from "../../api/chatApi";
-import { searchUsers } from "../../api/userApi";
-
+import { getMessages, sendTextMessage as sendTextMessageApi } from "../../api/messageApi";
 import { useAuth } from "../../context/AuthContext";
-import { useSocket } from "../../context/SocketContext";
-
-import ConnectionStatus from "../../components/ConnectionStatus";
-
-import CreateGroupModal from "./CreateGroupModal";
-import ChatWindow from "./ChatWindow";
-import ChatListItem from "./ChatListItem";
-import NotificationSettings from "../../components/NotificationSettings";
-import NotificationToast from "../../components/NotificationToast";
-
 import { useNotifications } from "../../context/NotificationContext";
-
-import {
-  getChatSubtitle,
-  getChatTitle,
-  sameId,
-  upsertChatAtTop,
-} from "./chat.utils";
-
+import { useSocket } from "../../context/SocketContext";
 import { SOCKET_EVENTS } from "../../socket/socket.events";
+import { sameId, upsertChatAtTop } from "./chat.utils";
+import { createOptimisticMessage, generateClientMessageId, upsertMessage } from "./message.utils";
+import { useTypingIndicator } from "./useTypingIndicator";
 
-function ChatPage() {
-  const { user, logout } = useAuth();
+import ComingSoonModal from "../../components/ComingSoonModal";
+import MobileBottomNavigation from "../../components/MobileBottomNavigation";
+import CreateGroupModal from "./CreateGroupModal";
+import GroupSettingsModal from "./GroupSettingsModal";
+import MobileNotificationsPage from "./MobileNotificationsPage";
+import MobileProfilePage from "./MobileProfilePage";
+import NavRail from "./NavRail";
+import NotificationsDrawer from "./NotificationsDrawer";
+import UserProfileModal from "./UserProfileModal";
+import UserSearchModal from "./UserSearchModal";
+import ChatSidebar from "./ChatSidebar";
+import ChatWindow from "./ChatWindow";
 
-  const { socket, isConnected, isUserOnline } = useSocket();
+import "./ChatPage.css";
+
+export default function ChatPage() {
+  const { user } = useAuth();
+  const { socket, isConnected } = useSocket();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { chatId: urlChatId } = useParams();
+
   const {
     getUnreadCount,
     markChatRead,
-
-    setActiveChatId,
-
-    toast,
-    dismissToast,
-
+    setActiveChatId: setNotificationActiveChatId,
     requestedChatId,
     clearRequestedChat,
   } = useNotifications();
 
+  // Primary data state
   const [chats, setChats] = useState([]);
-  const [selectedChat, setSelectedChat] = useState(null);
-
-  const [searchTerm, setSearchTerm] = useState("");
-  const [searchResults, setSearchResults] = useState([]);
-
+  const [activeChatId, setActiveChatId] = useState(urlChatId || null);
+  const [messages, setMessages] = useState([]);
   const [isLoadingChats, setIsLoadingChats] = useState(true);
-  const [isSearching, setIsSearching] = useState(false);
-  const [accessingUserId, setAccessingUserId] = useState(null);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+  const [activeTab, setActiveTab] = useState("chats");
+
+  // Drawer & Modal visibility
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
+  const [isGroupSettingsOpen, setIsGroupSettingsOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
-  const [error, setError] = useState("");
+  // Coming Soon modal
+  const [comingSoonConfig, setComingSoonConfig] = useState({
+    isOpen: false,
+    title: "",
+    description: "",
+    icon: "call",
+  });
 
-  /* Create one chat-selection function */
-  const selectChat = useCallback(
-    (chat) => {
-      setSelectedChat(chat);
+  const path = location.pathname;
+  const isMobileConversationRoute = Boolean(urlChatId || (path.startsWith("/chats/") && path.length > 7));
+  const isMobileNotificationsRoute = path === "/notifications";
+  const isMobileProfileRoute = path === "/profile";
 
-      if (chat?._id) {
-        markChatRead(chat._id);
-      }
-    },
-    [markChatRead],
-  );
+  const activeChat = chats.find((c) => sameId(c._id, activeChatId)) || null;
 
-  /* Synchronize selected chat with NotificationContext */
+  // Typing indicator hook
+  const { typingUsers, noteTypingActivity, stopTyping } = useTypingIndicator({
+    socket,
+    enabled: Boolean(activeChatId && isConnected),
+    chatId: activeChatId,
+    currentUserId: user?._id,
+  });
+
+  // Sync activeChatId with urlChatId
   useEffect(() => {
-    setActiveChatId(selectedChat?._id || "");
-
-    return () => {
-      setActiveChatId("");
-    };
-  }, [selectedChat?._id, setActiveChatId]);
-
-  /* Handle desktop-notification clicks */
-  useEffect(() => {
-    if (!requestedChatId) {
-      return;
+    if (urlChatId && urlChatId !== activeChatId) {
+      setActiveChatId(urlChatId);
     }
+  }, [urlChatId, activeChatId]);
 
-    const requestedChat = chats.find((chat) => {
-      return chat._id === requestedChatId;
-    });
-
-    if (!requestedChat) {
-      return;
-    }
-
-    selectChat(requestedChat);
-
-    clearRequestedChat();
-  }, [requestedChatId, chats, selectChat, clearRequestedChat]);
-
+  // Synchronize desktop drawer/modal state when route is /notifications or /profile
   useEffect(() => {
-    let isActive = true;
+    if (isMobileNotificationsRoute) {
+      setIsNotificationsOpen(true);
+    }
+    if (isMobileProfileRoute) {
+      setIsProfileOpen(true);
+    }
+  }, [isMobileNotificationsRoute, isMobileProfileRoute]);
 
+  // Synchronize notification active chat ID & mark unread read
+  useEffect(() => {
+    if (activeChatId) {
+      setNotificationActiveChatId(activeChatId);
+      markChatRead(activeChatId);
+    }
+  }, [activeChatId, setNotificationActiveChatId, markChatRead]);
+
+  // Handle desktop notification / toast click requests
+  useEffect(() => {
+    if (requestedChatId) {
+      setActiveChatId(requestedChatId);
+      navigate(`/chats/${requestedChatId}`);
+      clearRequestedChat();
+    }
+  }, [requestedChatId, clearRequestedChat, navigate]);
+
+  // Fetch initial chats
+  useEffect(() => {
     async function loadChats() {
       try {
-        setError("");
-
-        const loadedChats = await getMyChats();
-
-        if (!isActive) {
-          return;
+        setIsLoadingChats(true);
+        const fetchedChats = await getMyChats();
+        setChats(fetchedChats || []);
+        if (fetchedChats && fetchedChats.length > 0 && !activeChatId && !urlChatId) {
+          setActiveChatId(fetchedChats[0]._id);
         }
-
-        setChats(loadedChats);
-
-        setSelectedChat(loadedChats[0] || null);
-      } catch (requestError) {
-        if (!isActive) {
-          return;
-        }
-
-        setError(
-          requestError.response?.data?.message || "Could not load chats",
-        );
+      } catch (err) {
+        console.error("Failed to load chats:", err);
       } finally {
-        if (isActive) {
-          setIsLoadingChats(false);
-        }
+        setIsLoadingChats(false);
       }
     }
-
     loadChats();
-
-    return () => {
-      isActive = false;
-    };
   }, []);
 
+  // Join room & fetch messages when active chat changes (with AbortController race condition protection)
   useEffect(() => {
-    const normalizedSearch = searchTerm.trim();
-
-    if (normalizedSearch.length < 2) {
-      setSearchResults([]);
-      setIsSearching(false);
-
-      return undefined;
+    if (!activeChatId) {
+      setMessages([]);
+      return;
     }
 
-    let isActive = true;
+    const controller = new AbortController();
+    setIsLoadingMessages(true);
 
-    const timerId = setTimeout(async () => {
+    async function loadMessages() {
       try {
-        setIsSearching(true);
-        setError("");
-
-        const users = await searchUsers(normalizedSearch);
-
-        if (!isActive) {
-          return;
+        const res = await getMessages(activeChatId, { signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setMessages(res.messages || []);
         }
-
-        setSearchResults(users);
-      } catch (requestError) {
-        if (!isActive) {
-          return;
+      } catch (err) {
+        if (err.name !== "CanceledError" && err.name !== "AbortError") {
+          console.error("Failed to load messages:", err);
         }
-
-        setSearchResults([]);
-
-        setError(
-          requestError.response?.data?.message || "Could not search users",
-        );
       } finally {
-        if (isActive) {
-          setIsSearching(false);
+        if (!controller.signal.aborted) {
+          setIsLoadingMessages(false);
         }
       }
-    }, 350);
+    }
+    loadMessages();
+
+    if (socket && isConnected) {
+      socket.emit(SOCKET_EVENTS.CHAT_JOIN, { chatId: activeChatId });
+    }
 
     return () => {
-      isActive = false;
-
-      clearTimeout(timerId);
+      controller.abort();
+      if (socket && isConnected) {
+        socket.emit(SOCKET_EVENTS.CHAT_LEAVE, { chatId: activeChatId });
+      }
     };
-  }, [searchTerm]);
+  }, [activeChatId, socket, isConnected]);
 
-  function handleChatUpdated(chat) {
-    setChats((currentChats) => {
-      return upsertChatAtTop(currentChats, chat);
-    });
+  // Listen for socket real-time events
+  const handleIncomingMessage = useCallback(
+    (payload) => {
+      const msg = payload?.message || payload;
+      if (!msg) return;
 
-    selectChat(chat);
-  }
+      const targetChatId = msg.chat?._id || msg.chat;
 
-  function handleGroupLeft(chatId) {
-    setChats((currentChats) => {
-      return currentChats.filter((chat) => {
-        return chat._id !== chatId;
+      // Update active message list if current chat
+      if (sameId(targetChatId, activeChatId)) {
+        setMessages((prev) => upsertMessage(prev, msg));
+      }
+
+      // Update sidebar chat list & latestMessage
+      setChats((prevChats) => {
+        const matchingChat = prevChats.find((c) => sameId(c._id, targetChatId));
+
+        if (!matchingChat) {
+          getMyChats().then((fetched) => setChats(fetched || []));
+          return prevChats;
+        }
+
+        const updatedChat = {
+          ...matchingChat,
+          latestMessage: msg,
+          updatedAt: msg.createdAt || new Date().toISOString(),
+          unreadCount: sameId(targetChatId, activeChatId) ? 0 : (matchingChat.unreadCount || 0) + 1,
+        };
+
+        return upsertChatAtTop(prevChats, updatedChat);
       });
-    });
+    },
+    [activeChatId]
+  );
 
-    setSelectedChat((currentSelectedChat) => {
-      if (currentSelectedChat?._id === chatId) {
-        return null;
-      }
-
-      return currentSelectedChat;
-    });
-  }
-
-  async function handleAccessDirectChat(targetUserId) {
-    try {
-      setAccessingUserId(targetUserId);
-      setError("");
-
-      const result = await accessDirectChat(targetUserId);
-
-      handleChatUpdated(result.chat);
-
-      setSearchTerm("");
-      setSearchResults([]);
-    } catch (requestError) {
-      setError(
-        requestError.response?.data?.message || "Could not access direct chat",
-      );
-    } finally {
-      setAccessingUserId(null);
-    }
-  }
-
-  const handleMessageConfirmed = useCallback((message) => {
-    setChats((currentChats) => {
-      const matchingChat = currentChats.find((chat) => {
-        return sameId(chat, message.chat);
-      });
-
-      if (!matchingChat) {
-        return currentChats;
-      }
-
-      const updatedChat = {
-        ...matchingChat,
-
-        latestMessage: message,
-
-        updatedAt: message.createdAt,
-      };
-
-      return upsertChatAtTop(currentChats, updatedChat);
-    });
-
-    setSelectedChat((currentSelectedChat) => {
-      if (!currentSelectedChat || !sameId(currentSelectedChat, message.chat)) {
-        return currentSelectedChat;
-      }
-
-      return {
-        ...currentSelectedChat,
-
-        latestMessage: message,
-
-        updatedAt: message.createdAt,
-      };
-    });
+  const handleChatCreated = useCallback((payload) => {
+    const newChat = payload?.chat;
+    if (!newChat) return;
+    setChats((prev) => upsertChatAtTop(prev, newChat));
   }, []);
 
-  useEffect(() => {
-    if (!socket) {
-      return undefined;
-    }
+  const handleChatUpdated = useCallback((payload) => {
+    const updatedChat = payload?.chat;
+    if (!updatedChat) return;
+    setChats((prev) => prev.map((c) => (sameId(c._id, updatedChat._id) ? updatedChat : c)));
+  }, []);
 
-    function handleIncomingMessage(payload) {
-      const message = payload?.message;
-
-      if (!message) {
-        return;
+  const handleChatRemoved = useCallback(
+    (payload) => {
+      const removedChatId = payload?.chat?._id || payload?.chatId;
+      if (!removedChatId) return;
+      setChats((prev) => prev.filter((c) => !sameId(c._id, removedChatId)));
+      if (sameId(activeChatId, removedChatId)) {
+        setActiveChatId(null);
+        navigate("/chats");
       }
+    },
+    [activeChatId, navigate]
+  );
 
-      handleMessageConfirmed(message);
-    }
+  useEffect(() => {
+    if (!socket) return;
 
     socket.on(SOCKET_EVENTS.MESSAGE_NEW, handleIncomingMessage);
+    socket.on(SOCKET_EVENTS.CHAT_CREATED, handleChatCreated);
+    socket.on(SOCKET_EVENTS.CHAT_UPDATED, handleChatUpdated);
+    socket.on(SOCKET_EVENTS.CHAT_REMOVED, handleChatRemoved);
 
     return () => {
       socket.off(SOCKET_EVENTS.MESSAGE_NEW, handleIncomingMessage);
+      socket.off(SOCKET_EVENTS.CHAT_CREATED, handleChatCreated);
+      socket.off(SOCKET_EVENTS.CHAT_UPDATED, handleChatUpdated);
+      socket.off(SOCKET_EVENTS.CHAT_REMOVED, handleChatRemoved);
     };
-  }, [socket, handleMessageConfirmed]);
+  }, [socket, handleIncomingMessage, handleChatCreated, handleChatUpdated, handleChatRemoved]);
+
+  // Handle direct chat access (from user search)
+  async function handleAccessDirectChat(targetUserId) {
+    try {
+      const res = await accessDirectChat(targetUserId);
+      const targetChat = res.chat;
+      if (targetChat) {
+        setChats((prev) => upsertChatAtTop(prev, targetChat));
+        setActiveChatId(targetChat._id);
+        navigate(`/chats/${targetChat._id}`);
+      }
+    } catch (err) {
+      console.error("Failed to access direct chat:", err);
+    }
+  }
+
+  // Handle message sending with optimistic UI & fallback REST delivery
+  async function handleSendMessage(data) {
+    if (!activeChatId) return;
+
+    if (data._id || data.attachment) {
+      setMessages((prev) => upsertMessage(prev, data));
+      setChats((prev) => {
+        const match = prev.find((c) => sameId(c._id, activeChatId));
+        if (!match) return prev;
+        return upsertChatAtTop(prev, { ...match, latestMessage: data, updatedAt: new Date().toISOString() });
+      });
+      return;
+    }
+
+    const clientMessageId = data.clientMessageId || generateClientMessageId();
+
+    const optimisticMsg = createOptimisticMessage({
+      currentUser: user,
+      chatId: activeChatId,
+      content: data.content,
+      clientMessageId,
+    });
+
+    setMessages((prev) => upsertMessage(prev, optimisticMsg));
+
+    if (socket && isConnected) {
+      socket.timeout(5000).emit(
+        SOCKET_EVENTS.MESSAGE_SEND,
+        {
+          chatId: activeChatId,
+          content: data.content,
+          clientMessageId,
+        },
+        async (err, response) => {
+          if (!err && response?.ok && response?.message) {
+            const savedMsg = response.message;
+            setMessages((prev) => upsertMessage(prev, savedMsg));
+            setChats((prev) => {
+              const match = prev.find((c) => sameId(c._id, activeChatId));
+              if (!match) return prev;
+              return upsertChatAtTop(prev, { ...match, latestMessage: savedMsg, updatedAt: new Date().toISOString() });
+            });
+          } else {
+            try {
+              const res = await sendTextMessageApi(activeChatId, {
+                content: data.content,
+                clientMessageId,
+              });
+              if (res.message) {
+                setMessages((prev) => upsertMessage(prev, res.message));
+                setChats((prev) => {
+                  const match = prev.find((c) => sameId(c._id, activeChatId));
+                  if (!match) return prev;
+                  return upsertChatAtTop(prev, { ...match, latestMessage: res.message, updatedAt: new Date().toISOString() });
+                });
+              }
+            } catch (restErr) {
+              console.error("REST send fallback failed:", restErr);
+            }
+          }
+        }
+      );
+    } else {
+      try {
+        const res = await sendTextMessageApi(activeChatId, {
+          content: data.content,
+          clientMessageId,
+        });
+        if (res.message) {
+          setMessages((prev) => upsertMessage(prev, res.message));
+          setChats((prev) => {
+            const match = prev.find((c) => sameId(c._id, activeChatId));
+            if (!match) return prev;
+            return upsertChatAtTop(prev, { ...match, latestMessage: res.message, updatedAt: new Date().toISOString() });
+          });
+        }
+      } catch (restErr) {
+        console.error("REST send failed:", restErr);
+      }
+    }
+  }
+
+  function triggerComingSoon(config) {
+    setComingSoonConfig({
+      isOpen: true,
+      title: config.title || "Feature Coming Soon",
+      description: config.description || "This feature is currently under active development.",
+      icon: config.icon || "call",
+    });
+  }
+
+  const totalUnreadCount = chats.reduce((acc, c) => acc + getUnreadCount(c._id), 0);
+
+  function handleSelectChat(id) {
+    setActiveChatId(id);
+    navigate(`/chats/${id}`);
+  }
 
   return (
-    <main className="chat-page">
-      <aside className="chat-sidebar">
-        <header className="sidebar-header">
-          <div>
-            <p className="eyebrow">Signed in as</p>
+    <div
+      className={`chat-page-layout ${isConnected ? "is-connected" : "is-disconnected"
+        }`}
+    >
+      <div className="chat-page-background-grid" aria-hidden="true" />
+      <div
+        className="chat-page-background-orb chat-page-background-orb-left"
+        aria-hidden="true"
+      />
+      <div
+        className="chat-page-background-orb chat-page-background-orb-right"
+        aria-hidden="true"
+      />
+      {/* 1. Desktop Nav Rail (Hidden on mobile <768px) */}
+      <NavRail
+        activeTab={activeTab}
+        onOpenNotifications={() => setIsNotificationsOpen(true)}
+        onOpenProfile={() => setIsProfileOpen(true)}
+        onTabChange={(tab) => {
+          setActiveTab(tab);
+          if (tab === "notifications") setIsNotificationsOpen(true);
+          if (tab === "settings") setIsProfileOpen(true);
+        }}
+        onTriggerComingSoon={triggerComingSoon}
+        unreadCount={totalUnreadCount}
+      />
 
-            <h1 className="sidebar-title">{user.name}</h1>
-
-            <p className="sidebar-email">{user.email}</p>
-          </div>
-
-          <button type="button" className="logout-button" onClick={logout}>
-            Logout
-          </button>
-        </header>
-
-        <ConnectionStatus />
-
-        <NotificationSettings />
-
-        <section className="user-search">
-          <label htmlFor="user-search">Find a user</label>
-
-          <input
-            id="user-search"
-            type="search"
-            value={searchTerm}
-            onChange={(event) => {
-              setSearchTerm(event.target.value);
-            }}
-            placeholder="Search name or email"
-            autoComplete="on"
-          />
-
-          {searchTerm.trim().length > 0 && searchTerm.trim().length < 2 && (
-            <p className="search-hint">Enter at least 2 characters.</p>
-          )}
-
-          {isSearching && <p className="search-hint">Searching users...</p>}
-
-          {searchResults.length > 0 && (
-            <div className="search-results">
-              {searchResults.map((searchUser) => {
-                const isAccessing = accessingUserId === searchUser._id;
-
-                return (
-                  <button
-                    key={searchUser._id}
-                    type="button"
-                    className="search-result"
-                    disabled={isAccessing}
-                    onClick={() => {
-                      handleAccessDirectChat(searchUser._id);
-                    }}
-                  >
-                    <span className="avatar">
-                      {searchUser.name.charAt(0).toUpperCase()}
-                    </span>
-
-                    <span className="search-result__text">
-                      <strong>{searchUser.name}</strong>
-
-                      <small>{searchUser.email}</small>
-                    </span>
-
-                    <span className="search-result__action">
-                      {isAccessing ? "Opening..." : "Chat"}
-                    </span>
-                  </button>
-                );
-              })}
+      {/* 2. Responsive Content Container */}
+      <div className="chat-page-main-wrap">
+        <section className="chat-page-surface">
+          {/* Mobile-Only Views: Notifications & Profile Screens (<768px) */}
+          {isMobileNotificationsRoute && (
+            <div className="chat-mobile-route md:hidden w-full">
+              <MobileNotificationsPage onSelectChat={handleSelectChat} />
             </div>
           )}
-        </section>
 
-        <section className="chat-list-section">
-          <div className="section-heading">
-            <h2>Chats</h2>
-
-            <div className="section-heading__actions">
-              <span>{chats.length}</span>
-
-              <button
-                type="button"
-                className="new-group-button"
-                onClick={() => {
-                  setIsCreateGroupOpen(true);
-                }}
-              >
-                New group
-              </button>
+          {isMobileProfileRoute && (
+            <div className="chat-mobile-route md:hidden w-full">
+              <MobileProfilePage />
             </div>
-          </div>
-
-          {isLoadingChats && <p className="empty-message">Loading chats...</p>}
-
-          {!isLoadingChats && chats.length === 0 && (
-            <p className="empty-message">
-              Search for another user or create a group.
-            </p>
           )}
 
-          <div className="chat-list">
-            {chats.map((chat) => {
-              const isSelected = selectedChat?._id === chat._id;
+          {/* Primary Workspace: Always rendered for Desktop (>=768px) and Mobile Conversation/Chats routes */}
+          <div
+            className={`chat-workspace-split ${
+              isMobileConversationRoute
+                ? "mobile-show-chat"
+                : "mobile-show-sidebar"
+            } ${
+              isMobileNotificationsRoute || isMobileProfileRoute
+                ? "hidden md:flex"
+                : ""
+            }`}
+          >
+            <ChatSidebar
+              activeChatId={activeChatId}
+              chats={chats}
+              isLoadingChats={isLoadingChats}
+              onAccessDirectChat={handleAccessDirectChat}
+              onOpenCreateGroup={() => setIsCreateGroupOpen(true)}
+              onOpenNewChat={() => setIsSearchOpen(true)}
+              onSelectChat={handleSelectChat}
+            />
 
-              return (
-                <ChatListItem
-                  key={chat._id}
-                  chat={chat}
-                  currentUserId={user._id}
-                  isSelected={isSelected}
-                  isConnected={isConnected}
-                  isUserOnline={isUserOnline}
-                  unreadCount={getUnreadCount(chat._id)}
-                  onSelect={() => {
-                    selectChat(chat);
-                  }}
-                />
-              );
-            })}
+            <ChatWindow
+              activeChat={activeChat}
+              isLoadingMessages={isLoadingMessages}
+              messages={messages}
+              onBackToSidebar={() => navigate("/chats")}
+              onOpenGroupSettings={() => setIsGroupSettingsOpen(true)}
+              onSendMessage={handleSendMessage}
+              onTriggerComingSoon={triggerComingSoon}
+              onTypingStart={() => noteTypingActivity(true)}
+              onTypingStop={stopTyping}
+              typingUsers={typingUsers}
+            />
           </div>
         </section>
-      </aside>
+      </div>
 
-      <section className="chat-workspace">
-        {error && <div className="page-error">{error}</div>}
+      {/* 3. Mobile Bottom Navigation (Visible <768px, Hidden in active chat conversation) */}
+      {!isMobileConversationRoute && (
+        <MobileBottomNavigation
+          activeTab={isMobileNotificationsRoute ? "notifications" : isMobileProfileRoute ? "profile" : "chats"}
+          onTabChange={(tab) => {
+            if (tab === "chats") navigate("/chats");
+            if (tab === "notifications") navigate("/notifications");
+            if (tab === "profile") navigate("/profile");
+          }}
+        />
+      )}
 
-        {!selectedChat && (
-          <div className="chat-placeholder">
-            <p className="eyebrow">Stage 5</p>
-
-            <h2>Select a conversation</h2>
-
-            <p>Start a direct chat or create and manage a group.</p>
-          </div>
-        )}
-
-        {selectedChat && (
-          <ChatWindow
-            chat={selectedChat}
-            currentUser={user}
-            onChatUpdated={handleChatUpdated}
-            onGroupLeft={handleGroupLeft}
-            onMessageConfirmed={handleMessageConfirmed}
-          />
-        )}
-      </section>
+      {/* Modals & Drawers */}
+      <UserSearchModal
+        isOpen={isSearchOpen}
+        onChatCreated={(newChat) => {
+          setChats((prev) => upsertChatAtTop(prev, newChat));
+          setActiveChatId(newChat._id);
+          navigate(`/chats/${newChat._id}`);
+        }}
+        onClose={() => setIsSearchOpen(false)}
+      />
 
       <CreateGroupModal
         isOpen={isCreateGroupOpen}
-        onClose={() => {
-          setIsCreateGroupOpen(false);
+        onClose={() => setIsCreateGroupOpen(false)}
+        onGroupCreated={(newGroup) => {
+          setChats((prev) => upsertChatAtTop(prev, newGroup));
+          setActiveChatId(newGroup._id);
+          navigate(`/chats/${newGroup._id}`);
         }}
-        onCreated={handleChatUpdated}
       />
 
-      <NotificationToast
-        notification={toast}
-        onOpen={() => {
-          if (!toast?.chatId) {
-            dismissToast();
-
-            return;
-          }
-
-          const targetChat = chats.find((chat) => {
-            return chat._id === toast.chatId;
-          });
-
-          if (targetChat) {
-            selectChat(targetChat);
-          }
-
-          dismissToast();
+      <GroupSettingsModal
+        activeChat={activeChat}
+        isOpen={isGroupSettingsOpen}
+        onClose={() => setIsGroupSettingsOpen(false)}
+        onUpdateChat={(updated) => {
+          setChats((prev) => prev.map((c) => (sameId(c._id, updated._id) ? updated : c)));
         }}
-        onDismiss={dismissToast}
       />
-    </main>
+
+      <UserProfileModal
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+      />
+
+      <NotificationsDrawer
+        isOpen={isNotificationsOpen}
+        onClose={() => setIsNotificationsOpen(false)}
+      />
+
+      <ComingSoonModal
+        description={comingSoonConfig.description}
+        icon={comingSoonConfig.icon}
+        isOpen={comingSoonConfig.isOpen}
+        title={comingSoonConfig.title}
+        onClose={() => setComingSoonConfig((prev) => ({ ...prev, isOpen: false }))}
+      />
+    </div>
   );
 }
-
-export default ChatPage;

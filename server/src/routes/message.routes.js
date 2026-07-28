@@ -2,6 +2,7 @@ const express = require("express");
 
 const {
   listMessages,
+  sendTextMessage,
   uploadAttachment,
 } = require("../controllers/message.controller");
 
@@ -18,6 +19,8 @@ const router = express.Router();
 router.use(protect);
 
 router.get("/:chatId", listMessages);
+
+router.post("/:chatId", requireChatMembership, sendTextMessage);
 
 router.post(
   "/:chatId/attachments",

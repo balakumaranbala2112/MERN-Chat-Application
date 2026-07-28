@@ -118,43 +118,29 @@ const messageSchema = new mongoose.Schema(
   },
 );
 
-messageSchema.pre(
-  "validate",
+// Mongoose 9 synchronous pre-validate middleware (no next callback parameter)
+messageSchema.pre("validate", function validateMessageShape() {
+  const hasContent = Boolean(String(this.content || "").trim());
 
-  function validateMessageShape(next) {
-    const hasContent = Boolean(String(this.content || "").trim());
-
-    if (this.messageType === "text") {
-      if (!hasContent) {
-        this.invalidate(
-          "content",
-
-          "Text message content is required",
-        );
-      }
-
-      if (this.attachment) {
-        this.invalidate(
-          "attachment",
-
-          "Text messages cannot contain attachment metadata",
-        );
-      }
+  if (this.messageType === "text") {
+    if (!hasContent) {
+      this.invalidate("content", "Text message content is required");
     }
 
-    if (this.messageType === "image" || this.messageType === "file") {
-      if (!this.attachment) {
-        this.invalidate(
-          "attachment",
-
-          "Attachment metadata is required",
-        );
-      }
+    if (this.attachment) {
+      this.invalidate(
+        "attachment",
+        "Text messages cannot contain attachment metadata",
+      );
     }
+  }
 
-    next();
-  },
-);
+  if (this.messageType === "image" || this.messageType === "file") {
+    if (!this.attachment) {
+      this.invalidate("attachment", "Attachment metadata is required");
+    }
+  }
+});
 
 messageSchema.index({
   chat: 1,
@@ -165,12 +151,10 @@ messageSchema.index({
 messageSchema.index(
   {
     sender: 1,
-
     clientMessageId: 1,
   },
   {
     unique: true,
-
     partialFilterExpression: {
       clientMessageId: {
         $type: "string",

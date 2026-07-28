@@ -1,134 +1,315 @@
-import { sameId } from "./chat.utils";
+/**
+ * Message Bubble Component
+ * Path: src/features/chat/MessageBubble.jsx
+ *
+ * Premium incoming/outgoing message presentation matching the redesigned
+ * Talkative ChatWindow and MessageComposer.
+ */
 
-function formatFileSize(value) {
-  const bytes = Number(value) || 0;
+import React from "react";
+import { useAuth } from "../../context/AuthContext";
+import "./MessageBubble.css";
 
-  if (bytes < 1024) {
-    return `${bytes} B`;
+export default function MessageBubble({
+  message,
+  isGroup = false,
+}) {
+  const { user } = useAuth();
+
+  const sender =
+    message?.sender && typeof message.sender === "object"
+      ? message.sender
+      : null;
+
+  const senderId = sender?._id || message?.sender;
+  const isOutgoing = String(senderId || "") === String(user?._id || "");
+
+  const senderName = sender?.name || "Teammate";
+  const senderAvatar = sender?.pic || null;
+
+  const attachment = message?.attachment || null;
+  const attachmentUrl =
+    attachment?.secureUrl ||
+    attachment?.url ||
+    message?.attachmentUrl ||
+    "";
+
+  const attachmentName =
+    attachment?.originalName ||
+    attachment?.filename ||
+    attachment?.name ||
+    "Download attachment";
+
+  const attachmentSize =
+    attachment?.size ||
+    attachment?.fileSize ||
+    null;
+
+  const messageContent =
+    typeof message?.content === "string"
+      ? message.content.trim()
+      : "";
+
+  const formattedTime = message?.createdAt
+    ? new Date(message.createdAt).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    })
+    : "";
+
+  const isImageAttachment = Boolean(
+    attachmentUrl &&
+    (
+      message?.messageType === "image" ||
+      attachment?.resourceType === "image" ||
+      attachment?.mimeType?.startsWith?.("image/") ||
+      attachmentUrl.match(/\.(jpeg|jpg|gif|png|webp|avif)(\?.*)?$/i)
+    ),
+  );
+
+  function getInitials(name) {
+    if (!name) {
+      return "T";
+    }
+
+    return name
+      .split(" ")
+      .filter(Boolean)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase()
+      .substring(0, 2);
   }
 
-  const kilobytes = bytes / 1024;
+  function formatFileSize(size) {
+    const numericSize = Number(size);
 
-  if (kilobytes < 1024) {
-    return `${kilobytes.toFixed(1)} KB`;
+    if (!Number.isFinite(numericSize) || numericSize <= 0) {
+      return "";
+    }
+
+    if (numericSize < 1024) {
+      return `${numericSize} B`;
+    }
+
+    if (numericSize < 1024 * 1024) {
+      return `${Math.ceil(numericSize / 1024)} KB`;
+    }
+
+    return `${(numericSize / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  const megabytes = kilobytes / 1024;
+  function getFileIcon() {
+    const mimeType = attachment?.mimeType || attachment?.type || "";
+    const lowerName = attachmentName.toLowerCase();
 
-  return `${megabytes.toFixed(1)} MB`;
-}
+    if (
+      mimeType === "application/pdf" ||
+      lowerName.endsWith(".pdf")
+    ) {
+      return "picture_as_pdf";
+    }
 
-function ImageAttachment({ attachment }) {
-  return (
-    <a
-      className="message-image-link"
-      href={attachment.secureUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Open ${attachment.originalName}`}
-    >
-      <img
-        className="message-image"
-        src={attachment.secureUrl}
-        alt={attachment.originalName}
-        loading="lazy"
-      />
-    </a>
-  );
-}
+    if (
+      mimeType.includes("word") ||
+      lowerName.endsWith(".doc") ||
+      lowerName.endsWith(".docx")
+    ) {
+      return "description";
+    }
 
-function FileAttachment({ attachment }) {
-  return (
-    <a
-      className="message-file"
-      href={attachment.secureUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <span className="message-file__icon" aria-hidden="true">
-        FILE
-      </span>
+    return "draft";
+  }
 
-      <span className="message-file__details">
-        <strong>{attachment.originalName}</strong>
+  function getDeliveryState() {
+    if (!isOutgoing) {
+      return null;
+    }
 
-        <small>{formatFileSize(attachment.size)}</small>
-      </span>
+    const state = String(
+      message?.deliveryStatus ||
+      message?.status ||
+      "",
+    ).toLowerCase();
 
-      <span className="message-file__action" aria-hidden="true">
-        Open
-      </span>
-    </a>
-  );
-}
+    if (state === "failed" || state === "error") {
+      return {
+        className: "is-failed",
+        icon: "error",
+        label: "Failed to send",
+      };
+    }
 
-function MessageBubble({ message, currentUserId, onRetry }) {
-  const isOwnMessage = sameId(message.sender, currentUserId);
+    if (
+      state === "sending" ||
+      state === "pending" ||
+      (!message?._id && message?.clientMessageId)
+    ) {
+      return {
+        className: "is-sending",
+        icon: "schedule",
+        label: "Sending",
+      };
+    }
 
-  const senderName = message.sender?.name || "Unknown user";
+    if (state === "read" || message?.isRead) {
+      return {
+        className: "is-read",
+        icon: "done_all",
+        label: "Read",
+      };
+    }
 
-  const failed = message.deliveryStatus === "failed";
+    return {
+      className: "is-delivered",
+      icon: "done_all",
+      label: "Delivered",
+    };
+  }
 
-  const sending = message.deliveryStatus === "sending";
-
-  const attachment = message.attachment;
-
-  const isImage = message.messageType === "image" && attachment?.secureUrl;
-
-  const isFile = message.messageType === "file" && attachment?.secureUrl;
+  const deliveryState = getDeliveryState();
 
   return (
     <article
-      className={isOwnMessage ? "message-row message-row--own" : "message-row"}
+      className={`message-row ${isOutgoing
+          ? "message-row--outgoing"
+          : "message-row--incoming"
+        }`}
     >
-      <div
-        className={
-          failed ? "message-bubble message-bubble--failed" : "message-bubble"
-        }
-      >
-        {!isOwnMessage && (
-          <strong className="message-sender">{senderName}</strong>
-        )}
-
-        {isImage && <ImageAttachment attachment={attachment} />}
-
-        {isFile && <FileAttachment attachment={attachment} />}
-
-        {message.content && (
-          <p className={attachment ? "message-caption" : ""}>
-            {message.content}
-          </p>
-        )}
-
-        <footer className="message-meta">
-          <time>
-            {new Date(message.createdAt).toLocaleTimeString([], {
-              hour: "2-digit",
-
-              minute: "2-digit",
-            })}
-          </time>
-
-          {isOwnMessage && sending && <span>Sending…</span>}
-
-          {isOwnMessage && failed && (
-            <button
-              type="button"
-              onClick={() => {
-                onRetry(message);
-              }}
+      {!isOutgoing && (
+        <div className="message-avatar-wrap">
+          {senderAvatar ? (
+            <img
+              src={senderAvatar}
+              alt={senderName}
+              className="message-avatar"
+            />
+          ) : (
+            <div
+              className="message-avatar-placeholder"
+              aria-label={senderName}
             >
-              Retry
-            </button>
+              {getInitials(senderName)}
+            </div>
           )}
-        </footer>
+        </div>
+      )}
 
-        {failed && message.failureReason && (
-          <small className="message-failure">{message.failureReason}</small>
+      <div className="message-content-column">
+        {!isOutgoing && isGroup && (
+          <span className="message-sender-name">
+            {senderName}
+          </span>
         )}
+
+        <div
+          className={`message-bubble ${isOutgoing
+              ? "message-bubble--outgoing"
+              : "message-bubble--incoming"
+            } ${attachmentUrl
+              ? "message-bubble--with-attachment"
+              : ""
+            }`}
+        >
+          {attachmentUrl && (
+            <div className="message-attachment">
+              {isImageAttachment ? (
+                <a
+                  className="message-image-link"
+                  href={attachmentUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Open ${attachmentName}`}
+                >
+                  <img
+                    src={attachmentUrl}
+                    alt={attachmentName}
+                    className="message-image"
+                    loading="lazy"
+                  />
+
+                  <span className="message-image-overlay">
+                    <span
+                      className="material-symbols-outlined"
+                      aria-hidden="true"
+                    >
+                      open_in_new
+                    </span>
+                  </span>
+                </a>
+              ) : (
+                <a
+                  className="message-file-card"
+                  href={attachmentUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={attachmentName}
+                >
+                  <span className="message-file-card__icon">
+                    <span
+                      className="material-symbols-outlined"
+                      aria-hidden="true"
+                    >
+                      {getFileIcon()}
+                    </span>
+                  </span>
+
+                  <span className="message-file-card__copy">
+                    <strong>{attachmentName}</strong>
+
+                    <small>
+                      {formatFileSize(attachmentSize) ||
+                        "Open attachment"}
+                    </small>
+                  </span>
+
+                  <span
+                    className="material-symbols-outlined message-file-card__action"
+                    aria-hidden="true"
+                  >
+                    download
+                  </span>
+                </a>
+              )}
+            </div>
+          )}
+
+          {messageContent && (
+            <p className="message-text">
+              {messageContent}
+            </p>
+          )}
+        </div>
+
+        <div className="message-meta">
+          {message?.editedAt && (
+            <span className="message-edited-label">
+              Edited
+            </span>
+          )}
+
+          {formattedTime && (
+            <time dateTime={message.createdAt}>
+              {formattedTime}
+            </time>
+          )}
+
+          {deliveryState && (
+            <span
+              className={`message-delivery-state ${deliveryState.className}`}
+              title={deliveryState.label}
+              aria-label={deliveryState.label}
+            >
+              <span
+                className="material-symbols-outlined"
+                aria-hidden="true"
+              >
+                {deliveryState.icon}
+              </span>
+            </span>
+          )}
+        </div>
       </div>
     </article>
   );
 }
-
-export default MessageBubble;

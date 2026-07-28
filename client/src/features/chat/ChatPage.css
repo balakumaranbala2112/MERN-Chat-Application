@@ -1,0 +1,364 @@
+/**
+ * Chat Page Stylesheet
+ * Path: src/features/chat/ChatPage.css
+ *
+ * Premium responsive messenger shell using the Talkative purple palette.
+ * This file styles only the ChatPage-level layout. Child component styling
+ * remains inside NavRail, ChatSidebar, ChatWindow, and mobile page styles.
+ */
+
+:root {
+  --mobile-bottom-nav-height: 64px;
+
+  --z-mobile-nav: 100;
+  --z-chat-header: 20;
+  --z-drawer: 300;
+  --z-modal-backdrop: 400;
+  --z-modal: 410;
+  --z-toast: 500;
+}
+
+.chat-page-layout {
+  --chat-brand-50: #f5f3ff;
+  --chat-brand-100: #ede9fe;
+  --chat-brand-200: #ddd6fe;
+  --chat-brand-300: #c4b5fd;
+  --chat-brand-400: #a78bfa;
+  --chat-brand-500: #7c5cff;
+  --chat-brand-600: #5b42e8;
+  --chat-brand-700: #4430c9;
+  --chat-brand-800: #35259f;
+  --chat-brand-900: #281c78;
+
+  --chat-text-primary: #171923;
+  --chat-text-secondary: #596174;
+  --chat-text-muted: #7b8497;
+
+  --chat-page-background: #f7f8fc;
+  --chat-surface: #ffffff;
+  --chat-surface-soft: #f1f3f9;
+  --chat-border: #e5e8f0;
+  --chat-border-purple: #ddd6fe;
+
+  --chat-shell-radius: 22px;
+  --chat-shell-gap: 12px;
+
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--chat-text-primary);
+  background:
+    radial-gradient(circle at 7% 12%,
+      rgba(124, 92, 255, 0.15),
+      transparent 24%),
+    radial-gradient(circle at 93% 88%,
+      rgba(167, 139, 250, 0.14),
+      transparent 25%),
+    var(--chat-page-background);
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    Oxygen,
+    Ubuntu,
+    Cantarell,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.chat-page-layout *,
+.chat-page-layout *::before,
+.chat-page-layout *::after {
+  box-sizing: border-box;
+}
+
+/* Decorative page-level background */
+
+.chat-page-background-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  opacity: 0.34;
+  background-image:
+    linear-gradient(rgba(91, 66, 232, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91, 66, 232, 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 92%);
+}
+
+.chat-page-background-orb {
+  position: absolute;
+  z-index: -2;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(12px);
+}
+
+.chat-page-background-orb-left {
+  width: 280px;
+  height: 280px;
+  top: 16%;
+  left: -170px;
+  background: rgba(91, 66, 232, 0.12);
+}
+
+.chat-page-background-orb-right {
+  width: 250px;
+  height: 250px;
+  right: -140px;
+  bottom: 4%;
+  background: rgba(167, 139, 250, 0.14);
+}
+
+/* Main content beside the desktop navigation rail */
+
+.chat-page-main-wrap {
+  min-width: 0;
+  height: 100%;
+  margin-left: var(--nav-rail-width, 72px);
+  padding:
+    var(--chat-shell-gap) var(--chat-shell-gap) var(--chat-shell-gap) 10px;
+  display: flex;
+  width: calc(100vw - var(--nav-rail-width, 72px));
+  position: relative;
+  z-index: 1;
+}
+
+/*
+ * Outer product surface.
+ * ChatSidebar and ChatWindow stay untouched inside this container.
+ */
+
+.chat-page-surface {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background: var(--chat-surface);
+  border: 1px solid rgba(221, 214, 254, 0.92);
+  border-radius: var(--chat-shell-radius);
+  box-shadow:
+    0 24px 65px rgba(43, 35, 110, 0.13),
+    0 8px 22px rgba(20, 24, 40, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* Small connection-state accent without adding another toolbar */
+
+.chat-page-surface::before {
+  content: "";
+  height: 3px;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 30;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+      var(--chat-brand-800),
+      var(--chat-brand-500),
+      var(--chat-brand-300));
+  opacity: 0.9;
+}
+
+.chat-page-layout.is-disconnected .chat-page-surface::before {
+  background: linear-gradient(90deg,
+      #9ca3af,
+      var(--chat-brand-300),
+      #9ca3af);
+  opacity: 0.66;
+}
+
+.chat-workspace-split {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--chat-surface);
+}
+
+/* Protect both child columns from flex overflow. */
+
+.chat-workspace-split>.chat-sidebar,
+.chat-workspace-split>.chat-window {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Route-level mobile pages rendered by ChatPage */
+
+.chat-mobile-route {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--chat-surface);
+}
+
+/* Large-screen refinement */
+
+@media (min-width: 1440px) {
+  .chat-page-layout {
+    --chat-shell-gap: 14px;
+    --chat-shell-radius: 24px;
+  }
+
+  .chat-page-main-wrap {
+    padding-left: 12px;
+  }
+}
+
+/* Compact desktop / tablet while the desktop rail is still visible */
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .chat-page-layout {
+    --chat-shell-gap: 8px;
+    --chat-shell-radius: 18px;
+  }
+
+  .chat-page-main-wrap {
+    padding-left: 7px;
+  }
+
+  .chat-page-surface {
+    box-shadow:
+      0 18px 45px rgba(43, 35, 110, 0.11),
+      0 5px 16px rgba(20, 24, 40, 0.05);
+  }
+}
+
+/* Tablet and mobile */
+
+@media (max-width: 767px) {
+  .chat-page-layout {
+    --chat-shell-gap: 0px;
+    --chat-shell-radius: 0px;
+
+    background: var(--chat-surface);
+  }
+
+  .chat-page-background-grid,
+  .chat-page-background-orb {
+    display: none;
+  }
+
+  .chat-page-main-wrap {
+    width: 100vw;
+    height: 100%;
+    margin-left: 0;
+    padding: 0;
+  }
+
+  .chat-page-surface {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .chat-page-surface::before {
+    display: none;
+  }
+
+  .chat-workspace-split {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  /*
+   * Sidebar mode:
+   * bottom navigation is visible, so reserve its height plus the safe area.
+   */
+
+  .chat-workspace-split.mobile-show-sidebar .chat-sidebar {
+    display: flex;
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    padding-bottom:
+      calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .chat-workspace-split.mobile-show-sidebar .chat-window {
+    display: none;
+  }
+
+  /*
+   * Conversation mode:
+   * bottom navigation is intentionally hidden by ChatPage.jsx.
+   */
+
+  .chat-workspace-split.mobile-show-chat .chat-sidebar {
+    display: none;
+  }
+
+  .chat-workspace-split.mobile-show-chat .chat-window {
+    display: flex;
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  /*
+   * Notifications and profile routes keep space for MobileBottomNavigation.
+   */
+
+  .chat-mobile-route {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .md\:hidden {
+    display: block !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .md\:hidden {
+    display: none !important;
+  }
+}
+
+/* Small phones */
+
+@media (max-width: 420px) {
+  :root {
+    --mobile-bottom-nav-height: 62px;
+  }
+
+  .chat-workspace-split.mobile-show-sidebar .chat-sidebar {
+    padding-bottom:
+      calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .chat-page-layout *,
+  .chat-page-layout *::before,
+  .chat-page-layout *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

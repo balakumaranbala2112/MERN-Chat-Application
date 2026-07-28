@@ -69,9 +69,37 @@ export function getChatSubtitle(chat) {
 export function upsertChatAtTop(chats, incomingChat) {
   return [
     incomingChat,
-
     ...chats.filter((chat) => {
       return !sameId(chat, incomingChat);
     }),
   ];
+}
+
+export function formatMessageDateHeader(dateString) {
+  if (!dateString) return "Today";
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) return "Today";
+
+  const now = new Date();
+  const isSameDay =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+
+  if (isSameDay) return "Today";
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday =
+    date.getDate() === yesterday.getDate() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getFullYear() === yesterday.getFullYear();
+
+  if (isYesterday) return "Yesterday";
+
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
+  });
 }

@@ -15,8 +15,19 @@ export async function getMessages(chatId, { cursor = null, limit = 30 } = {}) {
 
   return {
     messages: response.data.messages,
-
     pagination: response.data.pagination,
+  };
+}
+
+export async function sendTextMessage(chatId, { content, clientMessageId }) {
+  const response = await apiClient.post(`/messages/${chatId}`, {
+    content,
+    clientMessageId,
+  });
+
+  return {
+    created: response.data.created,
+    message: response.data.message,
   };
 }
 
@@ -25,18 +36,13 @@ export async function uploadAttachment(
   { file, caption = "", clientMessageId, onProgress },
 ) {
   const formData = new FormData();
-
   formData.append("file", file);
-
   formData.append("caption", caption);
-
   formData.append("clientMessageId", clientMessageId);
 
   const response = await apiClient.post(
     `/messages/${chatId}/attachments`,
-
     formData,
-
     {
       onUploadProgress(progressEvent) {
         if (typeof onProgress !== "function") {
@@ -44,14 +50,12 @@ export async function uploadAttachment(
         }
 
         const total = progressEvent.total;
-
         if (!total) {
           return;
         }
 
         const percentage = Math.min(
           100,
-
           Math.round((progressEvent.loaded / total) * 100),
         );
 
@@ -62,7 +66,6 @@ export async function uploadAttachment(
 
   return {
     created: response.data.created,
-
     message: response.data.message,
   };
 }

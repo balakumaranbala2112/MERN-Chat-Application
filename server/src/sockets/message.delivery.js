@@ -22,25 +22,23 @@ function broadcastMessageToMemberTabs({
 }) {
   const uniqueMemberIds = getUniqueMemberIds(memberIds);
 
-  let broadcastOperator;
-
-  if (sourceSocket) {
-    broadcastOperator = sourceSocket.to(userRoom(senderId));
-  } else {
-    broadcastOperator = io.to(userRoom(senderId));
-  }
-
   for (const memberId of uniqueMemberIds) {
     if (sameObjectId(memberId, senderId)) {
-      continue;
+      if (sourceSocket) {
+        sourceSocket.to(userRoom(senderId)).emit(SOCKET_EVENTS.MESSAGE_NEW, {
+          message,
+        });
+      } else {
+        io.to(userRoom(senderId)).emit(SOCKET_EVENTS.MESSAGE_NEW, {
+          message,
+        });
+      }
+    } else {
+      io.to(userRoom(memberId)).emit(SOCKET_EVENTS.MESSAGE_NEW, {
+        message,
+      });
     }
-
-    broadcastOperator = broadcastOperator.to(userRoom(memberId));
   }
-
-  broadcastOperator.emit(SOCKET_EVENTS.MESSAGE_NEW, {
-    message,
-  });
 }
 
 function sendRecipientNotifications({ io, senderId, memberIds, message }) {
@@ -53,15 +51,17 @@ function sendRecipientNotifications({ io, senderId, memberIds, message }) {
 
     const notificationSocketId = getNotificationSocketId(memberId);
 
-    if (!notificationSocketId) {
-      continue;
+    if (notificationSocketId) {
+      io.to(notificationSocketId).emit(SOCKET_EVENTS.NOTIFICATION_NEW, {
+        message,
+        notifiedAt: new Date().toISOString(),
+      });
+    } else {
+      io.to(userRoom(memberId)).emit(SOCKET_EVENTS.NOTIFICATION_NEW, {
+        message,
+        notifiedAt: new Date().toISOString(),
+      });
     }
-
-    io.to(notificationSocketId).emit(SOCKET_EVENTS.NOTIFICATION_NEW, {
-      message,
-
-      notifiedAt: new Date().toISOString(),
-    });
   }
 }
 
@@ -82,6 +82,7 @@ function deliverCreatedMessage({
 
   sendRecipientNotifications({
     io,
+    sourceSocket,
     senderId,
     memberIds,
     message,

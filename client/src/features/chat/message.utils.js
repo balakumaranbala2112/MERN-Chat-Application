@@ -1,4 +1,4 @@
-import { getEntityId, sameId } from "./chat.utils";
+import { getEntityId, sameId } from "./chat.utils.js";
 
 export function generateClientMessageId() {
   if (
