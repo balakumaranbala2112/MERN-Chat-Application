@@ -94,13 +94,15 @@ export function SocketProvider({ children }) {
         token,
       },
 
-      transports: ["polling", "websocket"],
+      transports: ["websocket", "polling"],
 
       reconnection: true,
 
+      reconnectionAttempts: 15,
+
       reconnectionDelay: 1000,
 
-      reconnectionDelayMax: 5000,
+      reconnectionDelayMax: 10000,
 
       timeout: 10000,
     });
@@ -204,6 +206,8 @@ export function SocketProvider({ children }) {
     }
 
     function handleConnectError(error) {
+      const message = error?.message || "Socket connection failed";
+
       setConnection((current) => ({
         ...current,
 
@@ -213,17 +217,18 @@ export function SocketProvider({ children }) {
 
         transport: "",
 
-        errorMessage: error.message || "Socket connection failed",
+        errorMessage: message,
       }));
 
       setOnlineUserIds([]);
 
-      console.error("Socket connection error:", {
-        message: error.message,
-        data: error.data,
-
-        active: nextSocket.active,
-      });
+      if (import.meta.env.DEV) {
+        console.error("Socket connection error:", {
+          message,
+          data: error.data,
+          active: nextSocket.active,
+        });
+      }
     }
 
     function handleDisconnect(reason) {

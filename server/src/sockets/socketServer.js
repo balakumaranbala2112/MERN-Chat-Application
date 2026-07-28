@@ -23,7 +23,7 @@ function initializeSocketServer(httpServer) {
   const io = new Server(httpServer, {
     serveClient: false,
 
-    transports: ["polling", "websocket"],
+    transports: ["websocket", "polling"],
 
     cors: {
       origin: env.clientOrigins,

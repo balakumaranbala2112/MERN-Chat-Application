@@ -89,8 +89,8 @@ Configure the frontend on Vercel as follows:
 
 **Frontend Environment Variables**:
 ```env
-VITE_API_URL=https://talkative-server-ebon.vercel.app/api
-VITE_SOCKET_URL=https://talkative-server-ebon.vercel.app
+VITE_API_URL=https://YOUR_RENDER_OR_RAILWAY_URL/api
+VITE_SOCKET_URL=https://YOUR_RENDER_OR_RAILWAY_URL
 VITE_GOOGLE_CLIENT_ID=YOUR_REAL_GOOGLE_CLIENT_ID.apps.googleusercontent.com
 ```
 > [!IMPORTANT]
@@ -98,12 +98,19 @@ VITE_GOOGLE_CLIENT_ID=YOUR_REAL_GOOGLE_CLIENT_ID.apps.googleusercontent.com
 
 ---
 
-### Backend Vercel Project Settings
-Configure the backend on Vercel as follows:
+### Backend — Render (Recommended)
+Configure the backend on Render as a **Web Service**:
+- **Service type**: Web Service
 - **Root directory**: `server`
-- **Framework preset**: `Other` or `Node.js` (Serverless functions)
+- **Environment**: Node
+- **Build command**: `npm ci`
+- **Start command**: `npm start`
+- **Health check path**: `/api/health`
 
-**Backend Environment Variables**:
+> [!IMPORTANT]
+> Render automatically provides a `PORT` environment variable. Do **not** set `PORT` manually unless Render documentation requires it.
+
+**Backend Environment Variables** (set in Render dashboard):
 ```env
 NODE_ENV=production
 CLIENT_URL=https://talkative-theta.vercel.app
@@ -115,10 +122,37 @@ CLOUDINARY_CLOUD_NAME=YOUR_CLOUDINARY_NAME
 CLOUDINARY_API_KEY=YOUR_CLOUDINARY_API_KEY
 CLOUDINARY_API_SECRET=YOUR_CLOUDINARY_API_SECRET
 ```
+
+After deploying, update the frontend Vercel environment variables:
+```env
+VITE_API_URL=https://YOUR_RENDER_SERVICE.onrender.com/api
+VITE_SOCKET_URL=https://YOUR_RENDER_SERVICE.onrender.com
+```
+
 > [!IMPORTANT]
-> Changes to backend environment variables require Vercel project redeployment to take effect.
+> `VITE_API_URL` must include `/api`. `VITE_SOCKET_URL` must **not** include `/api`.
 
 ---
+
+### Backend — Railway (Alternative)
+Configure the backend on Railway:
+- **Root directory**: `server`
+- **Build command**: `npm ci`
+- **Start command**: `npm start`
+
+Use the same environment variables listed above for Render.
+
+After deploying, update the frontend Vercel environment variables with the Railway URL:
+```env
+VITE_API_URL=https://YOUR_RAILWAY_SERVICE.up.railway.app/api
+VITE_SOCKET_URL=https://YOUR_RAILWAY_SERVICE.up.railway.app
+```
+
+> [!WARNING]
+> Do **not** deploy the backend to both Render and Railway simultaneously. Choose one provider.
+
+> [!IMPORTANT]
+> Changes to backend environment variables on Render or Railway take effect on the next deploy or service restart.
 
 ### MongoDB Atlas Database Configuration
 To connect the backend application successfully, configure MongoDB Atlas with these requirements:
@@ -129,7 +163,7 @@ To connect the backend application successfully, configure MongoDB Atlas with th
 - *Note: Your Atlas website login account is different from a MongoDB Database User.*
 
 #### 2. Network Access Whitelisting:
-- For Vercel testing and production deployment, add `0.0.0.0/0` (Allow access from anywhere) to the IP Whitelist in the **Network Access** section.
+- For Render or Railway production deployment, add `0.0.0.0/0` (Allow access from anywhere) to the IP Whitelist in the **Network Access** section.
   > [!WARNING]
   > Allowing access from anywhere requires that you use strong database passwords.
 - Stricter security options include configuring static IP integrations or VPC private networking when available.
@@ -140,7 +174,7 @@ To connect the backend application successfully, configure MongoDB Atlas with th
   MONGO_URI=mongodb+srv://DATABASE_USERNAME:ENCODED_DATABASE_PASSWORD@CLUSTER_HOST/talkative?retryWrites=true&w=majority
   ```
 - Make sure reserved characters in your database user's password (e.g. `@`, `:`, `/`, `+`) are properly percent-encoded (e.g. `@` becomes `%40`).
-- Remember to redeploy your Vercel project after updating environment variables.
+- Remember to redeploy your hosting provider (Render or Railway) after updating environment variables.
 
 ---
 
