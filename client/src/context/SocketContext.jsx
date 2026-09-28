@@ -49,23 +49,16 @@ function normalizeOnlineUserIds(values) {
 
 export function SocketProvider({ children }) {
   const { user } = useAuth();
-
   const socketRef = useRef(null);
-
   const [socket, setSocket] = useState(null);
-
   const [connection, setConnection] = useState(initialConnectionState);
-
   const [onlineUserIds, setOnlineUserIds] = useState([]);
 
   useEffect(() => {
     if (!user) {
       socketRef.current = null;
-
       setSocket(null);
-
       setConnection(initialConnectionState);
-
       setOnlineUserIds([]);
 
       return undefined;
@@ -76,9 +69,7 @@ export function SocketProvider({ children }) {
     if (!token) {
       setConnection({
         ...initialConnectionState,
-
         status: "error",
-
         errorMessage: "Access token is missing",
       });
 
@@ -89,31 +80,21 @@ export function SocketProvider({ children }) {
 
     const nextSocket = io(env.socketUrl, {
       autoConnect: false,
-
       auth: {
         token,
       },
-
       transports: ["websocket", "polling"],
-
       reconnection: true,
-
       reconnectionAttempts: 15,
-
       reconnectionDelay: 1000,
-
       reconnectionDelayMax: 10000,
-
       timeout: 10000,
     });
 
     socketRef.current = nextSocket;
-
     setSocket(nextSocket);
-
     setConnection({
       ...initialConnectionState,
-
       status: "connecting",
     });
 
@@ -122,15 +103,10 @@ export function SocketProvider({ children }) {
     function handleConnect() {
       setConnection((current) => ({
         ...current,
-
         status: "connected",
-
         socketId: nextSocket.id || "",
-
         transport: nextSocket.io.engine?.transport?.name || current.transport,
-
         lastDisconnectReason: "",
-
         errorMessage: "",
       }));
     }
@@ -138,19 +114,12 @@ export function SocketProvider({ children }) {
     function handleConnectionReady(payload) {
       setConnection((current) => ({
         ...current,
-
         status: "connected",
-
         socketId: payload.socketId || nextSocket.id || "",
-
         transport: payload.transport || current.transport,
-
         personalRoom: payload.personalRoom || "",
-
         connectionCount: Number(payload.connectionCount) || 0,
-
         connectedAt: payload.connectedAt || "",
-
         errorMessage: "",
       }));
     }
@@ -158,7 +127,6 @@ export function SocketProvider({ children }) {
     function handleTransportChange(payload) {
       setConnection((current) => ({
         ...current,
-
         transport: payload.transport || current.transport,
       }));
     }
@@ -166,7 +134,6 @@ export function SocketProvider({ children }) {
     function handleConnectionCount(payload) {
       setConnection((current) => ({
         ...current,
-
         connectionCount: Number(payload.connectionCount) || 0,
       }));
     }
@@ -210,13 +177,9 @@ export function SocketProvider({ children }) {
 
       setConnection((current) => ({
         ...current,
-
         status: "error",
-
         socketId: "",
-
         transport: "",
-
         errorMessage: message,
       }));
 
@@ -234,17 +197,11 @@ export function SocketProvider({ children }) {
     function handleDisconnect(reason) {
       setConnection((current) => ({
         ...current,
-
         status: nextSocket.active ? "reconnecting" : "disconnected",
-
         socketId: "",
-
         transport: "",
-
         connectionCount: 0,
-
         lastDisconnectReason: reason,
-
         errorMessage: "",
       }));
 
@@ -254,9 +211,7 @@ export function SocketProvider({ children }) {
     function handleReconnectAttempt() {
       setConnection((current) => ({
         ...current,
-
         status: "reconnecting",
-
         errorMessage: "",
       }));
     }
@@ -331,9 +286,7 @@ export function SocketProvider({ children }) {
     if (!token) {
       setConnection((current) => ({
         ...current,
-
         status: "error",
-
         errorMessage: "Access token is missing",
       }));
 
@@ -346,9 +299,7 @@ export function SocketProvider({ children }) {
 
     setConnection((current) => ({
       ...current,
-
       status: "connecting",
-
       errorMessage: "",
     }));
 
@@ -418,17 +369,11 @@ export function SocketProvider({ children }) {
       socket,
 
       ...connection,
-
       onlineUserIds,
-
       onlineContactCount: onlineUserIds.length,
-
       isConnected: connection.status === "connected",
-
       isUserOnline,
-
       connectSocket,
-
       disconnectSocket,
     }),
     [

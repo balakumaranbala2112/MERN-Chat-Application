@@ -11,11 +11,7 @@ import { searchUsers } from "../../api/userApi";
 import { createGroup } from "../../api/chatApi";
 import "./CreateGroupModal.css";
 
-export default function CreateGroupModal({
-  isOpen,
-  onClose,
-  onGroupCreated,
-}) {
+export default function CreateGroupModal({ isOpen, onClose, onGroupCreated }) {
   const [groupName, setGroupName] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState([]);
@@ -99,9 +95,7 @@ export default function CreateGroupModal({
 
   const selectedUserIds = useMemo(() => {
     return new Set(
-      selectedUsers.map((selectedUser) =>
-        String(selectedUser._id),
-      ),
+      selectedUsers.map((selectedUser) => String(selectedUser._id)),
     );
   }, [selectedUsers]);
 
@@ -128,14 +122,12 @@ export default function CreateGroupModal({
 
     setSelectedUsers((currentUsers) => {
       const alreadySelected = currentUsers.some(
-        (selectedUser) =>
-          String(selectedUser._id) === String(searchUser._id),
+        (selectedUser) => String(selectedUser._id) === String(searchUser._id),
       );
 
       if (alreadySelected) {
         return currentUsers.filter(
-          (selectedUser) =>
-            String(selectedUser._id) !== String(searchUser._id),
+          (selectedUser) => String(selectedUser._id) !== String(searchUser._id),
         );
       }
 
@@ -144,10 +136,7 @@ export default function CreateGroupModal({
   }
 
   function handleBackdropClick(event) {
-    if (
-      event.target === event.currentTarget &&
-      !isSubmitting
-    ) {
+    if (event.target === event.currentTarget && !isSubmitting) {
       onClose();
     }
   }
@@ -157,16 +146,12 @@ export default function CreateGroupModal({
     setError("");
 
     if (normalizedGroupName.length < 3) {
-      setError(
-        "Group name must contain at least 3 characters.",
-      );
+      setError("Group name must contain at least 3 characters.");
       return;
     }
 
     if (selectedUsers.length < 2) {
-      setError(
-        "Please select at least 2 other members to form a group chat.",
-      );
+      setError("Please select at least 2 other members to form a group chat.");
       return;
     }
 
@@ -179,9 +164,7 @@ export default function CreateGroupModal({
 
       const newGroup = await createGroup({
         chatName: normalizedGroupName,
-        userIds: selectedUsers.map(
-          (selectedUser) => selectedUser._id,
-        ),
+        userIds: selectedUsers.map((selectedUser) => selectedUser._id),
       });
 
       if (onGroupCreated) {
@@ -215,23 +198,14 @@ export default function CreateGroupModal({
         aria-describedby="create-group-description"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div
-          className="create-group-modal__grid"
-          aria-hidden="true"
-        />
+        <div className="create-group-modal__grid" aria-hidden="true" />
 
-        <div
-          className="create-group-modal__glow"
-          aria-hidden="true"
-        />
+        <div className="create-group-modal__glow" aria-hidden="true" />
 
         <header className="create-group-header">
           <div className="create-group-header__identity">
             <div className="create-group-header__icon">
-              <span
-                className="material-symbols-outlined"
-                aria-hidden="true"
-              >
+              <span className="material-symbols-outlined" aria-hidden="true">
                 group_add
               </span>
             </div>
@@ -241,9 +215,7 @@ export default function CreateGroupModal({
                 New conversation
               </span>
 
-              <h2 id="create-group-title">
-                Create group chat
-              </h2>
+              <h2 id="create-group-title">Create group chat</h2>
 
               <p id="create-group-description">
                 Choose a name and add at least two teammates.
@@ -259,28 +231,16 @@ export default function CreateGroupModal({
             disabled={isSubmitting}
             onClick={onClose}
           >
-            <span
-              className="material-symbols-outlined"
-              aria-hidden="true"
-            >
+            <span className="material-symbols-outlined" aria-hidden="true">
               close
             </span>
           </button>
         </header>
 
-        <form
-          className="create-group-body"
-          onSubmit={handleSubmit}
-        >
+        <form className="create-group-body" onSubmit={handleSubmit}>
           {error && (
-            <div
-              className="create-group-error"
-              role="alert"
-            >
-              <span
-                className="material-symbols-outlined"
-                aria-hidden="true"
-              >
+            <div className="create-group-error" role="alert">
+              <span className="material-symbols-outlined" aria-hidden="true">
                 error
               </span>
 
@@ -291,32 +251,23 @@ export default function CreateGroupModal({
           <section className="create-group-section">
             <div className="create-group-section__heading">
               <div>
-                <span
-                  className="material-symbols-outlined"
-                  aria-hidden="true"
-                >
+                <span className="material-symbols-outlined" aria-hidden="true">
                   edit
                 </span>
 
                 <div>
                   <h3>Group name</h3>
-                  <p>
-                    Use a clear name your teammates will recognize.
-                  </p>
+                  <p>Use a clear name your teammates will recognize.</p>
                 </div>
               </div>
 
               <span
-                className={`create-group-step-status ${hasValidName ? "is-complete" : ""
-                  }`}
+                className={`create-group-step-status ${
+                  hasValidName ? "is-complete" : ""
+                }`}
               >
-                <span
-                  className="material-symbols-outlined"
-                  aria-hidden="true"
-                >
-                  {hasValidName
-                    ? "check_circle"
-                    : "radio_button_unchecked"}
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  {hasValidName ? "check_circle" : "radio_button_unchecked"}
                 </span>
 
                 {hasValidName ? "Ready" : "Required"}
@@ -352,13 +303,8 @@ export default function CreateGroupModal({
               </span>
             </div>
 
-            <div
-              id="create-group-name-help"
-              className="create-group-name-help"
-            >
-              <span>
-                Minimum 3 characters
-              </span>
+            <div id="create-group-name-help" className="create-group-name-help">
+              <span>Minimum 3 characters</span>
 
               <span
                 className={
@@ -372,13 +318,11 @@ export default function CreateGroupModal({
                 {hasValidName
                   ? "Name looks good"
                   : groupName.length > 0
-                    ? `${Math.max(
-                      0,
-                      3 - normalizedGroupName.length,
-                    )} more ${3 - normalizedGroupName.length === 1
-                      ? "character"
-                      : "characters"
-                    } needed`
+                    ? `${Math.max(0, 3 - normalizedGroupName.length)} more ${
+                        3 - normalizedGroupName.length === 1
+                          ? "character"
+                          : "characters"
+                      } needed`
                     : "Required"}
               </span>
             </div>
@@ -387,34 +331,24 @@ export default function CreateGroupModal({
           <section className="create-group-section">
             <div className="create-group-section__heading">
               <div>
-                <span
-                  className="material-symbols-outlined"
-                  aria-hidden="true"
-                >
+                <span className="material-symbols-outlined" aria-hidden="true">
                   groups
                 </span>
 
                 <div>
                   <h3>Add members</h3>
-                  <p>
-                    Select at least two people for this group.
-                  </p>
+                  <p>Select at least two people for this group.</p>
                 </div>
               </div>
 
               <span
-                className={`create-group-step-status ${hasEnoughMembers ? "is-complete" : ""
-                  }`}
+                className={`create-group-step-status ${
+                  hasEnoughMembers ? "is-complete" : ""
+                }`}
               >
-                <span
-                  className="material-symbols-outlined"
-                  aria-hidden="true"
-                >
-                  {hasEnoughMembers
-                    ? "check_circle"
-                    : "radio_button_unchecked"}
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  {hasEnoughMembers ? "check_circle" : "radio_button_unchecked"}
                 </span>
-
                 {selectedUsers.length}/2 selected
               </span>
             </div>
@@ -422,15 +356,11 @@ export default function CreateGroupModal({
             {selectedUsers.length > 0 && (
               <div className="create-group-selected">
                 <div className="create-group-selected__header">
-                  <span>
-                    Selected members
-                  </span>
+                  <span>Selected members</span>
 
                   <small>
                     {selectedUsers.length}{" "}
-                    {selectedUsers.length === 1
-                      ? "person"
-                      : "people"}
+                    {selectedUsers.length === 1 ? "person" : "people"}
                   </small>
                 </div>
 
@@ -471,9 +401,7 @@ export default function CreateGroupModal({
                         aria-label={`Remove ${selectedUser.name}`}
                         title={`Remove ${selectedUser.name}`}
                         disabled={isSubmitting}
-                        onClick={() =>
-                          handleToggleUser(selectedUser)
-                        }
+                        onClick={() => handleToggleUser(selectedUser)}
                       >
                         <span
                           className="material-symbols-outlined"
@@ -503,9 +431,7 @@ export default function CreateGroupModal({
                 autoComplete="off"
                 placeholder="Search teammates by name or email..."
                 aria-label="Search teammates"
-                onChange={(event) =>
-                  setSearchTerm(event.target.value)
-                }
+                onChange={(event) => setSearchTerm(event.target.value)}
               />
 
               {searchTerm && (
@@ -532,10 +458,7 @@ export default function CreateGroupModal({
 
             <div className="create-group-search-list">
               {isSearching ? (
-                <div
-                  className="create-group-search-state"
-                  role="status"
-                >
+                <div className="create-group-search-state" role="status">
                   <span className="create-group-spinner">
                     <span
                       className="material-symbols-outlined"
@@ -547,9 +470,7 @@ export default function CreateGroupModal({
 
                   <div>
                     <strong>Searching teammates</strong>
-                    <span>
-                      Looking for matching workspace users...
-                    </span>
+                    <span>Looking for matching workspace users...</span>
                   </div>
                 </div>
               ) : searchTerm.trim().length < 2 ? (
@@ -565,9 +486,7 @@ export default function CreateGroupModal({
 
                   <div>
                     <strong>Find teammates</strong>
-                    <span>
-                      Enter at least two characters to search.
-                    </span>
+                    <span>Enter at least two characters to search.</span>
                   </div>
                 </div>
               ) : searchResults.length === 0 ? (
@@ -583,9 +502,7 @@ export default function CreateGroupModal({
 
                   <div>
                     <strong>No teammates found</strong>
-                    <span>
-                      Try another name or email address.
-                    </span>
+                    <span>Try another name or email address.</span>
                   </div>
                 </div>
               ) : (
@@ -598,13 +515,12 @@ export default function CreateGroupModal({
                     <button
                       key={searchUser._id}
                       type="button"
-                      className={`create-group-user-item ${isSelected ? "is-selected" : ""
-                        }`}
+                      className={`create-group-user-item ${
+                        isSelected ? "is-selected" : ""
+                      }`}
                       aria-pressed={isSelected}
                       disabled={isSubmitting}
-                      onClick={() =>
-                        handleToggleUser(searchUser)
-                      }
+                      onClick={() => handleToggleUser(searchUser)}
                     >
                       <span className="create-group-user-avatar">
                         {searchUser.pic && !imageErrors[searchUser._id] ? (
@@ -627,19 +543,16 @@ export default function CreateGroupModal({
                       <span className="create-group-user-copy">
                         <strong>{searchUser.name}</strong>
 
-                        <span title={searchUser.email}>
-                          {searchUser.email}
-                        </span>
+                        <span title={searchUser.email}>{searchUser.email}</span>
                       </span>
 
                       <span
-                        className={`material-symbols-outlined create-group-user-action ${isSelected ? "fill-1" : ""
-                          }`}
+                        className={`material-symbols-outlined create-group-user-action ${
+                          isSelected ? "fill-1" : ""
+                        }`}
                         aria-hidden="true"
                       >
-                        {isSelected
-                          ? "check_circle"
-                          : "add_circle"}
+                        {isSelected ? "check_circle" : "add_circle"}
                       </span>
                     </button>
                   );
@@ -662,15 +575,12 @@ export default function CreateGroupModal({
                 </strong>
               </div>
 
-              <div
-                className="create-group-progress__bar"
-                aria-hidden="true"
-              >
+              <div className="create-group-progress__bar" aria-hidden="true">
                 <span
                   style={{
-                    width: `${(hasValidName ? 50 : 0) +
-                      (hasEnoughMembers ? 50 : 0)
-                      }%`,
+                    width: `${
+                      (hasValidName ? 50 : 0) + (hasEnoughMembers ? 50 : 0)
+                    }%`,
                   }}
                 />
               </div>
@@ -701,13 +611,9 @@ export default function CreateGroupModal({
                     group_add
                   </span>
 
-                  <span>
-                    Create group
-                  </span>
+                  <span>Create group</span>
 
-                  <small>
-                    {selectedUsers.length}
-                  </small>
+                  <small>{selectedUsers.length}</small>
                 </>
               )}
             </button>

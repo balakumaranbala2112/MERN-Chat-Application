@@ -8,7 +8,6 @@ const crypto = require("crypto");
 const https = require("https");
 
 const { OAuth2Client } = require("google-auth-library");
-
 const googleClient = new OAuth2Client(env.googleClientId);
 
 
@@ -208,6 +207,7 @@ const googleLogin = asyncHandler(async function googleLogin(
     ...createAuthPayload(user),
   });
 });
+
 module.exports = {
   register,
   login,

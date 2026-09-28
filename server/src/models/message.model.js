@@ -118,7 +118,6 @@ const messageSchema = new mongoose.Schema(
   },
 );
 
-// Mongoose 9 synchronous pre-validate middleware (no next callback parameter)
 messageSchema.pre("validate", function validateMessageShape() {
   const hasContent = Boolean(String(this.content || "").trim());
 

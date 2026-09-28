@@ -230,7 +230,7 @@ export function NotificationProvider({ children }) {
       prev.map((n) => ({
         ...n,
         read: true,
-      }))
+      })),
     );
   }, [updateUnread]);
 
@@ -241,7 +241,7 @@ export function NotificationProvider({ children }) {
           return { ...n, read: true };
         }
         return n;
-      })
+      }),
     );
   }, []);
 
@@ -606,19 +606,21 @@ export function NotificationProvider({ children }) {
 
       incrementUnread(message);
 
-      setNotifications((prev) => [
-        {
-          id: createMessageKey(message),
-          messageId: message._id,
-          chatId,
-          senderId,
-          senderName: message.sender?.name || "Teammate",
-          content: String(message.content || ""),
-          createdAt: message.createdAt || new Date().toISOString(),
-          read: false,
-        },
-        ...prev,
-      ].slice(0, 50));
+      setNotifications((prev) =>
+        [
+          {
+            id: createMessageKey(message),
+            messageId: message._id,
+            chatId,
+            senderId,
+            senderName: message.sender?.name || "Teammate",
+            content: String(message.content || ""),
+            createdAt: message.createdAt || new Date().toISOString(),
+            read: false,
+          },
+          ...prev,
+        ].slice(0, 50),
+      );
 
       showToast(message);
 

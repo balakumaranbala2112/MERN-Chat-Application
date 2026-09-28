@@ -1,11 +1,3 @@
-/**
- * Chat Window Component
- * Path: src/features/chat/ChatWindow.jsx
- *
- * Premium responsive active-conversation view.
- * Existing presence, message, typing, composer, and action logic is preserved.
- */
-
 import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useSocket } from "../../context/SocketContext";
@@ -105,8 +97,8 @@ export default function ChatWindow({
             <h2>Select a conversation</h2>
 
             <p>
-              Choose a direct message or group conversation from the sidebar
-              to view messages and continue chatting.
+              Choose a direct message or group conversation from the sidebar to
+              view messages and continue chatting.
             </p>
 
             <div className="chat-window-empty__features">
@@ -161,8 +153,9 @@ export default function ChatWindow({
 
   return (
     <main
-      className={`chat-window ${isConnected ? "chat-window--connected" : "chat-window--disconnected"
-        }`}
+      className={`chat-window ${
+        isConnected ? "chat-window--connected" : "chat-window--disconnected"
+      }`}
     >
       <div className="chat-window__background-grid" aria-hidden="true" />
       <div
@@ -236,8 +229,9 @@ export default function ChatWindow({
 
             <div className="chat-header-status-row">
               <span
-                className={`chat-header-connection-dot ${isConnected ? "is-online" : "is-offline"
-                  }`}
+                className={`chat-header-connection-dot ${
+                  isConnected ? "is-online" : "is-offline"
+                }`}
                 aria-hidden="true"
               />
 
@@ -301,7 +295,10 @@ export default function ChatWindow({
         </div>
       </header>
 
-      <section className="chat-window-messages" aria-label="Conversation messages">
+      <section
+        className="chat-window-messages"
+        aria-label="Conversation messages"
+      >
         <div className="chat-window-messages__inner">
           {hasMore && messages.length > 0 && (
             <button
@@ -310,7 +307,9 @@ export default function ChatWindow({
               disabled={isLoadingOlder}
               onClick={onLoadOlder}
             >
-              {isLoadingOlder ? "Loading older messages..." : "Load older messages"}
+              {isLoadingOlder
+                ? "Loading older messages..."
+                : "Load older messages"}
             </button>
           )}
 
@@ -339,9 +338,7 @@ export default function ChatWindow({
                   : `This is the beginning of your conversation with ${title}.`}
               </p>
 
-              <span>
-                Messages you send will appear here in real time.
-              </span>
+              <span>Messages you send will appear here in real time.</span>
             </div>
           )}
 
@@ -364,17 +361,12 @@ export default function ChatWindow({
                 {showDateDivider && (
                   <div className="chat-date-divider">
                     <span className="chat-date-divider__line" />
-                    <span className="chat-date-badge">
-                      {currentDateHeader}
-                    </span>
+                    <span className="chat-date-badge">{currentDateHeader}</span>
                     <span className="chat-date-divider__line" />
                   </div>
                 )}
 
-                <MessageBubble
-                  isGroup={isGroup}
-                  message={message}
-                />
+                <MessageBubble isGroup={isGroup} message={message} />
               </React.Fragment>
             );
           })}

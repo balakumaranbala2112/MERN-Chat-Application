@@ -1,0 +1,28 @@
+This directory stores k6 output files generated during load test runs.
+
+Files generated here are gitignored (*.json, *.csv) to avoid committing large test result files.
+The .gitkeep file ensures this directory exists in the repository.
+
+## Output Files
+
+After running tests with `--out json=load-tests/results/<name>.json`,
+result files will appear here.
+
+## File Naming Convention
+
+Use descriptive names that include the scenario and VU count:
+
+- `health_check_2026-09-11.json`
+- `api_10vu_2m_2026-09-11.json`
+- `socket_10vu_1m_2026-09-11.json`
+- `full_chat_staged_2026-09-11.json`
+
+## Viewing Results
+
+k6 JSON output can be processed with:
+- k6's built-in summary (shown in terminal)
+- Grafana + InfluxDB (for real-time dashboards)
+- jq for quick JSON parsing
+
+Example: extract p95 duration from JSON output:
+  cat load-tests/results/api.json | jq '.metrics.http_req_duration.values."p(95)"'

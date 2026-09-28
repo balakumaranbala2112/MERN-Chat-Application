@@ -1,11 +1,3 @@
-/**
- * Main Application Component
- * Path: src/App.jsx
- * Description: Top-level view router managing session restoration, public landing page,
- * login & register authentication routes, globally mounted NotificationToast, and the main
- * responsive ChatPage workspace supporting React Router paths (/chats, /chats/:chatId, /notifications, /profile).
- */
-
 import React from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
@@ -106,11 +98,18 @@ function App() {
     <Routes>
       <Route
         path="/login"
-        element={<AuthPage initialMode="login" onBackToLanding={() => navigate("/")} />}
+        element={
+          <AuthPage initialMode="login" onBackToLanding={() => navigate("/")} />
+        }
       />
       <Route
         path="/register"
-        element={<AuthPage initialMode="register" onBackToLanding={() => navigate("/")} />}
+        element={
+          <AuthPage
+            initialMode="register"
+            onBackToLanding={() => navigate("/")}
+          />
+        }
       />
       <Route
         path="*"

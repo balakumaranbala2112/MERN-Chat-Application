@@ -4,10 +4,7 @@ import talkativeLogo from "../../assets/talkative-logo.png";
 import env from "../../config/env";
 import "./AuthPage.css";
 
-export default function AuthPage({
-  initialMode = "login",
-  onBackToLanding,
-}) {
+export default function AuthPage({ initialMode = "login", onBackToLanding }) {
   const { login, register, loginWithGoogle } = useAuth();
 
   const [mode, setMode] = useState(initialMode);
@@ -43,8 +40,11 @@ export default function AuthPage({
             if (!isSubscribed) return;
 
             const credential = String(response?.credential || "").trim();
+
             if (!credential) {
-              setError("Google did not return a valid authentication credential.");
+              setError(
+                "Google did not return a valid authentication credential.",
+              );
               return;
             }
 
@@ -72,10 +72,7 @@ export default function AuthPage({
           const parentWidth = btnElement.parentElement
             ? btnElement.parentElement.clientWidth
             : 0;
-          const targetWidth = Math.min(
-            400,
-            Math.max(200, parentWidth || 380),
-          );
+          const targetWidth = Math.min(400, Math.max(200, parentWidth || 380));
 
           window.google.accounts.id.renderButton(btnElement, {
             theme: "outline",
@@ -179,18 +176,10 @@ export default function AuthPage({
           onClick={handleBack}
           aria-label="Go to Talkative home"
         >
-          <img
-            src={talkativeLogo}
-            alt="Talkative"
-            className="ap-brand-logo"
-          />
+          <img src={talkativeLogo} alt="Talkative" className="ap-brand-logo" />
         </button>
 
-        <button
-          type="button"
-          className="ap-back"
-          onClick={handleBack}
-        >
+        <button type="button" className="ap-back" onClick={handleBack}>
           <span className="material-symbols-outlined" aria-hidden="true">
             arrow_back
           </span>
@@ -212,8 +201,8 @@ export default function AuthPage({
             </h1>
 
             <p>
-              Direct messages, group conversations and shared moments—
-              organized in a fast, focused workspace.
+              Direct messages, group conversations and shared moments— organized
+              in a fast, focused workspace.
             </p>
           </div>
 
@@ -228,8 +217,7 @@ export default function AuthPage({
                   <div>
                     <strong>Product team</strong>
                     <span>
-                      <i />
-                      4 members online
+                      <i />4 members online
                     </span>
                   </div>
                 </div>
@@ -328,21 +316,14 @@ export default function AuthPage({
 
             {error && (
               <div className="ap-error" role="alert">
-                <span
-                  className="material-symbols-outlined"
-                  aria-hidden="true"
-                >
+                <span className="material-symbols-outlined" aria-hidden="true">
                   error
                 </span>
                 <span>{error}</span>
               </div>
             )}
 
-            <form
-              className="ap-form"
-              onSubmit={handleSubmit}
-              noValidate
-            >
+            <form className="ap-form" onSubmit={handleSubmit} noValidate>
               {!isLogin && (
                 <div className="ap-field">
                   <label htmlFor="name">Full name</label>
@@ -411,9 +392,7 @@ export default function AuthPage({
                     id="password"
                     name="password"
                     type={showPassword ? "text" : "password"}
-                    autoComplete={
-                      isLogin ? "current-password" : "new-password"
-                    }
+                    autoComplete={isLogin ? "current-password" : "new-password"}
                     placeholder="Enter your password"
                     value={formData.password}
                     onChange={handleChange}
@@ -491,9 +470,7 @@ export default function AuthPage({
 
             <div className="ap-footer-action">
               <span>
-                {isLogin
-                  ? "New to Talkative?"
-                  : "Already have an account?"}
+                {isLogin ? "New to Talkative?" : "Already have an account?"}
               </span>
               <button
                 type="button"
@@ -506,13 +483,12 @@ export default function AuthPage({
             </div>
 
             <div className="ap-security-note">
-              <span
-                className="material-symbols-outlined"
-                aria-hidden="true"
-              >
+              <span className="material-symbols-outlined" aria-hidden="true">
                 verified_user
               </span>
-              <span>Your credentials are sent through a protected connection.</span>
+              <span>
+                Your credentials are sent through a protected connection.
+              </span>
             </div>
           </div>
         </section>

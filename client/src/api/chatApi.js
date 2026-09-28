@@ -2,7 +2,6 @@ import apiClient from "./apiClient";
 
 export async function getMyChats() {
   const response = await apiClient.get("/chats");
-
   return response.data.chats;
 }
 
@@ -55,9 +54,7 @@ export async function leaveGroup(chatId) {
 
   return {
     chat: response.data.chat,
-
     adminReassigned: response.data.adminReassigned,
-
     newAdminId: response.data.newAdminId,
   };
 }

@@ -1,0 +1,27 @@
+# .dockerignore – exclude unnecessary files from build context
+node_modules
+npm-debug.log
+.git
+.gitignore
+.env
+.env.*.example
+.env.loadtest.example
+dist
+build
+coverage
+.next
+out
+.DS_Store
+*.md
+.vscode
+.idea
+.eslintignore
+.prettierignore
+docker-compose.yml
+.dockerignore
+Dockerfile
+README.md
+docs
+load-tests
+tests
+scripts

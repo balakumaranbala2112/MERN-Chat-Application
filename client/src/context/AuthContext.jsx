@@ -1,12 +1,17 @@
-import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
-
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useCallback,
+} from "react";
 import apiClient, { AUTH_TOKEN_KEY } from "../api/apiClient";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -60,7 +65,7 @@ export function AuthProvider({ children }) {
           setUser(null);
         }
         return Promise.reject(error);
-      }
+      },
     );
 
     return () => {
@@ -89,7 +94,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   const loginWithGoogle = useCallback(async (googleToken) => {
-    const response = await apiClient.post("/auth/google", { token: googleToken });
+    const response = await apiClient.post("/auth/google", {
+      token: googleToken,
+    });
 
     localStorage.setItem(AUTH_TOKEN_KEY, response.data.token);
 

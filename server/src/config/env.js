@@ -116,9 +116,7 @@ const env = Object.freeze({
   jsonBodyLimit: process.env.JSON_BODY_LIMIT?.trim() || "100kb",
 
   cloudinaryCloudName: requireEnvironmentVariable("CLOUDINARY_CLOUD_NAME", "dev-cloudinary-name"),
-
   cloudinaryApiKey: requireEnvironmentVariable("CLOUDINARY_API_KEY", "dev-cloudinary-api-key"),
-
   cloudinaryApiSecret: requireEnvironmentVariable("CLOUDINARY_API_SECRET", "dev-cloudinary-api-secret"),
 
   googleClientId: requireEnvironmentVariable("GOOGLE_CLIENT_ID", "dev-google-client-id"),

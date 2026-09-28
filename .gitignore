@@ -11,3 +11,10 @@ logs/
 
 .DS_Store
 .vscode/
+
+# ── Load Test Secrets & Results ───────────────────────────────────────────────
+# Never commit real credentials or large result files
+.env.loadtest
+load-tests/results/*.json
+load-tests/results/*.csv
+load-tests/results/*.txt

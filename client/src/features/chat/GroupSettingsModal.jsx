@@ -8,11 +8,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
-import {
-  leaveGroup,
-  removeGroupMember,
-  renameGroup,
-} from "../../api/chatApi";
+import { leaveGroup, removeGroupMember, renameGroup } from "../../api/chatApi";
 import "./GroupSettingsModal.css";
 
 export default function GroupSettingsModal({
@@ -287,7 +283,10 @@ export default function GroupSettingsModal({
                   </>
                 ) : (
                   <>
-                    <span className="material-symbols-outlined" aria-hidden="true">
+                    <span
+                      className="material-symbols-outlined"
+                      aria-hidden="true"
+                    >
                       check
                     </span>
                     Save name
@@ -315,7 +314,10 @@ export default function GroupSettingsModal({
 
               {isAdmin && (
                 <span className="group-settings-admin-status">
-                  <span className="material-symbols-outlined" aria-hidden="true">
+                  <span
+                    className="material-symbols-outlined"
+                    aria-hidden="true"
+                  >
                     verified
                   </span>
                   You are admin
@@ -337,10 +339,11 @@ export default function GroupSettingsModal({
                 return (
                   <article
                     key={memberId}
-                    className={`group-settings-member-item ${memberIsCurrentUser
+                    className={`group-settings-member-item ${
+                      memberIsCurrentUser
                         ? "group-settings-member-item--current"
                         : ""
-                      }`}
+                    }`}
                   >
                     <div className="group-settings-member-info">
                       <div className="group-settings-avatar-wrap">
@@ -397,39 +400,35 @@ export default function GroupSettingsModal({
 
                     <div className="group-settings-member-actions">
                       {memberIsAdmin && (
-                        <span className="group-settings-role-badge">
-                          Admin
-                        </span>
+                        <span className="group-settings-role-badge">Admin</span>
                       )}
 
-                      {isAdmin &&
-                        !memberIsCurrentUser &&
-                        !memberIsAdmin && (
-                          <button
-                            type="button"
-                            className="group-settings-remove-btn"
-                            title={`Remove ${memberName}`}
-                            aria-label={`Remove ${memberName} from group`}
-                            disabled={isUpdating}
-                            onClick={() => handleRemoveMember(memberId)}
-                          >
-                            {isRemoving ? (
-                              <span
-                                className="material-symbols-outlined group-settings-spinner"
-                                aria-hidden="true"
-                              >
-                                progress_activity
-                              </span>
-                            ) : (
-                              <span
-                                className="material-symbols-outlined"
-                                aria-hidden="true"
-                              >
-                                person_remove
-                              </span>
-                            )}
-                          </button>
-                        )}
+                      {isAdmin && !memberIsCurrentUser && !memberIsAdmin && (
+                        <button
+                          type="button"
+                          className="group-settings-remove-btn"
+                          title={`Remove ${memberName}`}
+                          aria-label={`Remove ${memberName} from group`}
+                          disabled={isUpdating}
+                          onClick={() => handleRemoveMember(memberId)}
+                        >
+                          {isRemoving ? (
+                            <span
+                              className="material-symbols-outlined group-settings-spinner"
+                              aria-hidden="true"
+                            >
+                              progress_activity
+                            </span>
+                          ) : (
+                            <span
+                              className="material-symbols-outlined"
+                              aria-hidden="true"
+                            >
+                              person_remove
+                            </span>
+                          )}
+                        </button>
+                      )}
                     </div>
                   </article>
                 );

@@ -1,6 +1,9 @@
 import apiClient from "./apiClient";
 
-export async function getMessages(chatId, { cursor = null, limit = 30, signal = null } = {}) {
+export async function getMessages(
+  chatId,
+  { cursor = null, limit = 30, signal = null } = {},
+) {
   const params = {
     limit,
   };

@@ -1,22 +1,20 @@
-/**
- * Authenticated Chat Workspace Page Component
- * Path: src/features/chat/ChatPage.jsx
- * Description: Primary messenger workspace connecting Google Stitch components
- * to real backend REST APIs, Socket.io events, mobile bottom navigation shell,
- * React Router routes (/chats, /chats/:chatId, /notifications, /profile),
- * optimistic messaging, and fallback REST API delivery.
- */
-
 import React, { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { accessDirectChat, getMyChats } from "../../api/chatApi";
-import { getMessages, sendTextMessage as sendTextMessageApi } from "../../api/messageApi";
+import {
+  getMessages,
+  sendTextMessage as sendTextMessageApi,
+} from "../../api/messageApi";
 import { useAuth } from "../../context/AuthContext";
 import { useNotifications } from "../../context/NotificationContext";
 import { useSocket } from "../../context/SocketContext";
 import { SOCKET_EVENTS } from "../../socket/socket.events";
 import { sameId, upsertChatAtTop } from "./chat.utils";
-import { createOptimisticMessage, generateClientMessageId, upsertMessage } from "./message.utils";
+import {
+  createOptimisticMessage,
+  generateClientMessageId,
+  upsertMessage,
+} from "./message.utils";
 import { useTypingIndicator } from "./useTypingIndicator";
 
 import ComingSoonModal from "../../components/ComingSoonModal";
@@ -78,7 +76,9 @@ export default function ChatPage() {
   });
 
   const path = location.pathname;
-  const isMobileConversationRoute = Boolean(urlChatId || (path.startsWith("/chats/") && path.length > 7));
+  const isMobileConversationRoute = Boolean(
+    urlChatId || (path.startsWith("/chats/") && path.length > 7),
+  );
   const isMobileNotificationsRoute = path === "/notifications";
   const isMobileProfileRoute = path === "/profile";
 
@@ -133,7 +133,12 @@ export default function ChatPage() {
         setIsLoadingChats(true);
         const fetchedChats = await getMyChats();
         setChats(fetchedChats || []);
-        if (fetchedChats && fetchedChats.length > 0 && !activeChatId && !urlChatId) {
+        if (
+          fetchedChats &&
+          fetchedChats.length > 0 &&
+          !activeChatId &&
+          !urlChatId
+        ) {
           setActiveChatId(fetchedChats[0]._id);
         }
       } catch (err) {
@@ -159,7 +164,9 @@ export default function ChatPage() {
 
     async function loadMessages() {
       try {
-        const res = await getMessages(activeChatId, { signal: controller.signal });
+        const res = await getMessages(activeChatId, {
+          signal: controller.signal,
+        });
         if (!controller.signal.aborted) {
           setMessages(res.messages || []);
           setNextCursor(res.pagination?.nextCursor || null);
@@ -197,7 +204,7 @@ export default function ChatPage() {
     setIsLoadingOlder(true);
     try {
       const res = await getMessages(activeChatId, { cursor: nextCursor });
-      
+
       setMessages((prev) => {
         const newMsgs = res.messages || [];
         const merged = [...newMsgs, ...prev];
@@ -247,13 +254,15 @@ export default function ChatPage() {
           ...matchingChat,
           latestMessage: msg,
           updatedAt: msg.createdAt || new Date().toISOString(),
-          unreadCount: sameId(targetChatId, activeChatId) ? 0 : (matchingChat.unreadCount || 0) + 1,
+          unreadCount: sameId(targetChatId, activeChatId)
+            ? 0
+            : (matchingChat.unreadCount || 0) + 1,
         };
 
         return upsertChatAtTop(prevChats, updatedChat);
       });
     },
-    [activeChatId]
+    [activeChatId],
   );
 
   const handleChatCreated = useCallback((payload) => {
@@ -265,7 +274,9 @@ export default function ChatPage() {
   const handleChatUpdated = useCallback((payload) => {
     const updatedChat = payload?.chat;
     if (!updatedChat) return;
-    setChats((prev) => prev.map((c) => (sameId(c._id, updatedChat._id) ? updatedChat : c)));
+    setChats((prev) =>
+      prev.map((c) => (sameId(c._id, updatedChat._id) ? updatedChat : c)),
+    );
   }, []);
 
   const handleChatRemoved = useCallback(
@@ -278,7 +289,7 @@ export default function ChatPage() {
         navigate("/chats");
       }
     },
-    [activeChatId, navigate]
+    [activeChatId, navigate],
   );
 
   useEffect(() => {
@@ -295,7 +306,13 @@ export default function ChatPage() {
       socket.off(SOCKET_EVENTS.CHAT_UPDATED, handleChatUpdated);
       socket.off(SOCKET_EVENTS.CHAT_REMOVED, handleChatRemoved);
     };
-  }, [socket, handleIncomingMessage, handleChatCreated, handleChatUpdated, handleChatRemoved]);
+  }, [
+    socket,
+    handleIncomingMessage,
+    handleChatCreated,
+    handleChatUpdated,
+    handleChatRemoved,
+  ]);
 
   // Handle direct chat access (from user search)
   async function handleAccessDirectChat(targetUserId) {
@@ -321,7 +338,11 @@ export default function ChatPage() {
       setChats((prev) => {
         const match = prev.find((c) => sameId(c._id, activeChatId));
         if (!match) return prev;
-        return upsertChatAtTop(prev, { ...match, latestMessage: data, updatedAt: new Date().toISOString() });
+        return upsertChatAtTop(prev, {
+          ...match,
+          latestMessage: data,
+          updatedAt: new Date().toISOString(),
+        });
       });
       return;
     }
@@ -352,7 +373,11 @@ export default function ChatPage() {
             setChats((prev) => {
               const match = prev.find((c) => sameId(c._id, activeChatId));
               if (!match) return prev;
-              return upsertChatAtTop(prev, { ...match, latestMessage: savedMsg, updatedAt: new Date().toISOString() });
+              return upsertChatAtTop(prev, {
+                ...match,
+                latestMessage: savedMsg,
+                updatedAt: new Date().toISOString(),
+              });
             });
           } else {
             try {
@@ -365,14 +390,18 @@ export default function ChatPage() {
                 setChats((prev) => {
                   const match = prev.find((c) => sameId(c._id, activeChatId));
                   if (!match) return prev;
-                  return upsertChatAtTop(prev, { ...match, latestMessage: res.message, updatedAt: new Date().toISOString() });
+                  return upsertChatAtTop(prev, {
+                    ...match,
+                    latestMessage: res.message,
+                    updatedAt: new Date().toISOString(),
+                  });
                 });
               }
             } catch (restErr) {
               console.error("REST send fallback failed:", restErr);
             }
           }
-        }
+        },
       );
     } else {
       try {
@@ -385,7 +414,11 @@ export default function ChatPage() {
           setChats((prev) => {
             const match = prev.find((c) => sameId(c._id, activeChatId));
             if (!match) return prev;
-            return upsertChatAtTop(prev, { ...match, latestMessage: res.message, updatedAt: new Date().toISOString() });
+            return upsertChatAtTop(prev, {
+              ...match,
+              latestMessage: res.message,
+              updatedAt: new Date().toISOString(),
+            });
           });
         }
       } catch (restErr) {
@@ -398,12 +431,17 @@ export default function ChatPage() {
     setComingSoonConfig({
       isOpen: true,
       title: config.title || "Feature Coming Soon",
-      description: config.description || "This feature is currently under active development.",
+      description:
+        config.description ||
+        "This feature is currently under active development.",
       icon: config.icon || "call",
     });
   }
 
-  const totalUnreadCount = chats.reduce((acc, c) => acc + getUnreadCount(c._id), 0);
+  const totalUnreadCount = chats.reduce(
+    (acc, c) => acc + getUnreadCount(c._id),
+    0,
+  );
 
   function handleSelectChat(id) {
     setActiveChatId(id);
@@ -412,8 +450,9 @@ export default function ChatPage() {
 
   return (
     <div
-      className={`chat-page-layout ${isConnected ? "is-connected" : "is-disconnected"
-        }`}
+      className={`chat-page-layout ${
+        isConnected ? "is-connected" : "is-disconnected"
+      }`}
     >
       <div className="chat-page-background-grid" aria-hidden="true" />
       <div
@@ -498,7 +537,13 @@ export default function ChatPage() {
       {/* 3. Mobile Bottom Navigation (Visible <768px, Hidden in active chat conversation) */}
       {!isMobileConversationRoute && (
         <MobileBottomNavigation
-          activeTab={isMobileNotificationsRoute ? "notifications" : isMobileProfileRoute ? "profile" : "chats"}
+          activeTab={
+            isMobileNotificationsRoute
+              ? "notifications"
+              : isMobileProfileRoute
+                ? "profile"
+                : "chats"
+          }
           onTabChange={(tab) => {
             if (tab === "chats") navigate("/chats");
             if (tab === "notifications") navigate("/notifications");
@@ -533,7 +578,9 @@ export default function ChatPage() {
         isOpen={isGroupSettingsOpen}
         onClose={() => setIsGroupSettingsOpen(false)}
         onUpdateChat={(updated) => {
-          setChats((prev) => prev.map((c) => (sameId(c._id, updated._id) ? updated : c)));
+          setChats((prev) =>
+            prev.map((c) => (sameId(c._id, updated._id) ? updated : c)),
+          );
         }}
       />
 
@@ -552,7 +599,9 @@ export default function ChatPage() {
         icon={comingSoonConfig.icon}
         isOpen={comingSoonConfig.isOpen}
         title={comingSoonConfig.title}
-        onClose={() => setComingSoonConfig((prev) => ({ ...prev, isOpen: false }))}
+        onClose={() =>
+          setComingSoonConfig((prev) => ({ ...prev, isOpen: false }))
+        }
       />
     </div>
   );
